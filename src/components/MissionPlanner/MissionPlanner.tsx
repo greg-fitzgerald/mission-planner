@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   ArrowLeft,
   MapPin,
@@ -19,8 +19,20 @@ import {
   selectMission,
 } from '../../store/slices/missionsSlice';
 import { toggleAddingWaypoint, togglePlannerCollapsed } from '../../store/slices/uiSlice';
+import type { Mission } from '../../types/mission';
 import { PlannerList } from './PlannerList';
 import styles from './MissionPlanner.module.css';
+
+function PlannerScrollArea({ children }: { children: ReactNode }) {
+  return (
+    <ScrollArea.Root className={styles.scrollRoot}>
+      <ScrollArea.Viewport className={styles.scrollViewport}>{children}</ScrollArea.Viewport>
+      <ScrollArea.Scrollbar className={styles.scrollbar} orientation="vertical">
+        <ScrollArea.Thumb className={styles.scrollThumb} />
+      </ScrollArea.Scrollbar>
+    </ScrollArea.Root>
+  );
+}
 
 function Tip({
   label,
@@ -50,68 +62,60 @@ export function MissionPlanner() {
   const isCollapsed = useAppSelector((state) => state.ui.isPlannerCollapsed);
   const isAddingWaypoint = useAppSelector((state) => state.ui.isAddingWaypoint);
 
-  const selectedMission = missions.find((m) => m.id === selectedMissionId) ?? null;
+  const selectedMission = missions.find((mission) => mission.id === selectedMissionId) ?? null;
 
-  const primaryActionButton = (side: 'bottom' | 'right') =>
-    selectedMission ? (
-      <Tip label={isAddingWaypoint ? 'Done adding waypoints (Esc)' : 'Add waypoint'} side={side}>
-        <button
-          type="button"
-          className={`${styles.iconButton} ${isAddingWaypoint ? styles.activeIconButton : styles.accentIconButton}`}
-          onClick={() => dispatch(toggleAddingWaypoint())}
-          aria-label={isAddingWaypoint ? 'Stop adding waypoints' : 'Add waypoint'}
-          aria-pressed={isAddingWaypoint}
-        >
-          <MapPinPlus size={15} aria-hidden="true" />
-        </button>
-      </Tip>
-    ) : (
-      <Tip label="New mission" side={side}>
-        <button
-          type="button"
-          className={`${styles.iconButton} ${styles.accentIconButton}`}
-          onClick={() => {
-            dispatch(createMission());
-            if (isCollapsed) dispatch(togglePlannerCollapsed());
-          }}
-          aria-label="Create mission"
-        >
-          <Plus size={15} aria-hidden="true" />
-        </button>
-      </Tip>
-    );
+  // Retain the last selected mission so its header and content remain visible while sliding out.
+  const [lastMission, setLastMission] = useState<Mission | null>(selectedMission);
+  if (selectedMission && selectedMission !== lastMission) {
+    setLastMission(selectedMission);
+  }
 
-  const listItems = selectedMission
-    ? selectedMission.waypoints.map((wp) => ({
-        id: wp.id,
-        title: wp.name,
-        meta: `${wp.coordinates.lat.toFixed(3)}, ${wp.coordinates.lng.toFixed(3)}`,
-      }))
-    : missions.map((m) => ({
-        id: m.id,
-        title: m.name,
-        meta: `${m.waypoints.length} ${m.waypoints.length === 1 ? 'waypoint' : 'waypoints'}`,
-      }));
+  const isMissionView = selectedMission !== null;
+  const activeDetailMission = selectedMission ?? lastMission;
 
-  const emptyConfig = selectedMission
-    ? {
-        icon: <MapPin size={18} />,
-        title: 'No waypoints yet',
-        description: isAddingWaypoint
-          ? 'Click anywhere on the map to drop a waypoint.'
-          : 'Click Add Waypoint, then click on the map to drop points.',
-        buttonIcon: <MapPinPlus size={14} aria-hidden="true" />,
-        buttonLabel: isAddingWaypoint ? 'Done Adding' : 'Add Waypoint',
-        onAction: () => dispatch(toggleAddingWaypoint()),
-      }
-    : {
-        icon: <Route size={18} />,
-        title: 'No missions yet',
-        description: 'Create a mission to begin planning waypoints on the map.',
-        buttonIcon: <Plus size={14} aria-hidden="true" />,
-        buttonLabel: 'New Mission',
-        onAction: () => dispatch(createMission()),
-      };
+  const renderNewMissionButton = (side: 'bottom' | 'right') => (
+    <Tip label="New mission" side={side}>
+      <button
+        type="button"
+        className={`${styles.iconButton} ${styles.accentIconButton}`}
+        onClick={() => {
+          dispatch(createMission());
+          if (isCollapsed) dispatch(togglePlannerCollapsed());
+        }}
+        aria-label="Create mission"
+      >
+        <Plus size={15} aria-hidden="true" />
+      </button>
+    </Tip>
+  );
+
+  const renderAddWaypointButton = (side: 'bottom' | 'right') => (
+    <Tip label={isAddingWaypoint ? 'Done adding waypoints (Esc)' : 'Add waypoint'} side={side}>
+      <button
+        type="button"
+        className={`${styles.iconButton} ${
+          isAddingWaypoint ? styles.activeIconButton : styles.accentIconButton
+        }`}
+        onClick={() => dispatch(toggleAddingWaypoint())}
+        aria-label={isAddingWaypoint ? 'Stop adding waypoints' : 'Add waypoint'}
+        aria-pressed={isAddingWaypoint}
+      >
+        <MapPinPlus size={15} aria-hidden="true" />
+      </button>
+    </Tip>
+  );
+
+  const missionItems = missions.map((mission) => ({
+    id: mission.id,
+    title: mission.name,
+    meta: `${mission.waypoints.length} ${mission.waypoints.length === 1 ? 'waypoint' : 'waypoints'}`,
+  }));
+
+  const waypointItems = (activeDetailMission?.waypoints ?? []).map((wp) => ({
+    id: wp.id,
+    title: wp.name,
+    meta: `${wp.coordinates.lat.toFixed(3)}, ${wp.coordinates.lng.toFixed(3)}`,
+  }));
 
   return (
     <aside
@@ -121,37 +125,54 @@ export function MissionPlanner() {
       <div className={styles.panelHeader}>
         {!isCollapsed ? (
           <>
-            <div className={styles.headerLeft}>
-              {selectedMission && (
-                <Tip label="All missions">
-                  <button
-                    type="button"
-                    className={styles.iconButton}
-                    onClick={() => dispatch(selectMission(null))}
-                    aria-label="Back to missions"
-                  >
-                    <ArrowLeft size={15} aria-hidden="true" />
-                  </button>
-                </Tip>
-              )}
-              <h2 className={styles.panelTitle}>
-                {selectedMission ? selectedMission.name : 'Missions'}
-              </h2>
-              {!selectedMission && <span className={styles.countBadge}>{missions.length}</span>}
+            <div className={styles.headerStage}>
+              <div
+                className={`${styles.headerPane} ${isMissionView ? styles.slidePaneLeft : ''}`}
+                aria-hidden={isMissionView}
+                inert={isMissionView}
+              >
+                <div className={styles.headerLeft}>
+                  <h2 className={styles.panelTitle}>Missions</h2>
+                  <span className={styles.countBadge}>{missions.length}</span>
+                </div>
+
+                {renderNewMissionButton('bottom')}
+              </div>
+
+              <div
+                className={`${styles.headerPane} ${!isMissionView ? styles.slidePaneRight : ''}`}
+                aria-hidden={!isMissionView}
+                inert={!isMissionView}
+              >
+                <div className={styles.headerLeft}>
+                  <Tip label="All missions">
+                    <button
+                      type="button"
+                      className={styles.iconButton}
+                      onClick={() => dispatch(selectMission(null))}
+                      aria-label="Back to missions"
+                    >
+                      <ArrowLeft size={15} aria-hidden="true" />
+                    </button>
+                  </Tip>
+
+                  <h2 className={styles.panelTitle}>{activeDetailMission?.name ?? ''}</h2>
+                </div>
+
+                {renderAddWaypointButton('bottom')}
+              </div>
             </div>
-            <div className={styles.headerActions}>
-              {primaryActionButton('bottom')}
-              <Tip label="Collapse panel">
-                <button
-                  type="button"
-                  className={styles.iconButton}
-                  onClick={() => dispatch(togglePlannerCollapsed())}
-                  aria-label="Collapse mission planner"
-                >
-                  <PanelLeftClose size={15} aria-hidden="true" />
-                </button>
-              </Tip>
-            </div>
+
+            <Tip label="Collapse panel">
+              <button
+                type="button"
+                className={styles.iconButton}
+                onClick={() => dispatch(togglePlannerCollapsed())}
+                aria-label="Collapse mission planner"
+              >
+                <PanelLeftClose size={15} aria-hidden="true" />
+              </button>
+            </Tip>
           </>
         ) : (
           <>
@@ -169,7 +190,7 @@ export function MissionPlanner() {
                   <PanelLeftOpen size={15} aria-hidden="true" />
                 </button>
               </Tip>
-              {primaryActionButton('right')}
+              {selectedMission ? renderAddWaypointButton('right') : renderNewMissionButton('right')}
             </div>
           </>
         )}
@@ -177,66 +198,116 @@ export function MissionPlanner() {
 
       <Separator.Root className={styles.separator} />
 
-      <ScrollArea.Root className={styles.scrollRoot}>
-        <ScrollArea.Viewport className={styles.scrollViewport}>
-          {isCollapsed ? (
-            <div className={styles.railList}>
-              {missions.map((mission, index) => (
-                <Tip key={mission.id} label={mission.name} side="right">
+      {isCollapsed ? (
+        <PlannerScrollArea>
+          <div className={styles.railList}>
+            {missions.map((mission, index) => (
+              <Tip key={mission.id} label={mission.name} side="right">
+                <button
+                  type="button"
+                  className={`${styles.railMissionButton} ${
+                    mission.id === selectedMissionId ? styles.railMissionActive : ''
+                  }`}
+                  onClick={() => {
+                    dispatch(selectMission(mission.id));
+                    dispatch(togglePlannerCollapsed());
+                  }}
+                  aria-label={mission.name}
+                >
+                  {index + 1}
+                </button>
+              </Tip>
+            ))}
+          </div>
+        </PlannerScrollArea>
+      ) : (
+        <div className={styles.bodyStage}>
+          <div
+            className={`${styles.bodyPane} ${isMissionView ? styles.slidePaneLeft : ''}`}
+            aria-hidden={isMissionView}
+            inert={isMissionView}
+          >
+            <PlannerScrollArea>
+              {missionItems.length === 0 ? (
+                <div className={styles.emptyState}>
+                  <span className={styles.emptyIcon} aria-hidden="true">
+                    <Route size={18} />
+                  </span>
+                  <h3 className={styles.emptyTitle}>No missions yet</h3>
+                  <p className={styles.emptyDescription}>
+                    Create a mission to begin planning waypoints on the map.
+                  </p>
                   <button
                     type="button"
-                    className={`${styles.railMissionButton} ${
-                      mission.id === selectedMissionId ? styles.railMissionActive : ''
-                    }`}
-                    onClick={() => {
-                      dispatch(selectMission(mission.id));
-                      dispatch(togglePlannerCollapsed());
-                    }}
-                    aria-label={mission.name}
+                    className={styles.primaryButton}
+                    onClick={() => dispatch(createMission())}
                   >
-                    {index + 1}
+                    <Plus size={14} aria-hidden="true" />
+                    <span>New Mission</span>
                   </button>
-                </Tip>
-              ))}
-            </div>
-          ) : listItems.length === 0 ? (
-            <div className={styles.emptyState}>
-              <span className={styles.emptyIcon} aria-hidden="true">
-                {emptyConfig.icon}
-              </span>
-              <h3 className={styles.emptyTitle}>{emptyConfig.title}</h3>
-              <p className={styles.emptyDescription}>{emptyConfig.description}</p>
-              <button type="button" className={styles.primaryButton} onClick={emptyConfig.onAction}>
-                {emptyConfig.buttonIcon}
-                <span>{emptyConfig.buttonLabel}</span>
-              </button>
-            </div>
-          ) : (
-            <PlannerList
-              items={listItems}
-              onSelect={selectedMission ? undefined : (id) => dispatch(selectMission(id))}
-              onReorder={(fromIndex, toIndex) =>
-                dispatch(
-                  selectedMission
-                    ? reorderWaypoint({ missionId: selectedMission.id, fromIndex, toIndex })
-                    : reorderMission({ fromIndex, toIndex }),
-                )
-              }
-              onRemove={(id) =>
-                dispatch(
-                  selectedMission
-                    ? removeWaypoint({ missionId: selectedMission.id, waypointId: id })
-                    : removeMission(id),
-                )
-              }
-            />
-          )}
-        </ScrollArea.Viewport>
+                </div>
+              ) : (
+                <PlannerList
+                  items={missionItems}
+                  onSelect={(id) => dispatch(selectMission(id))}
+                  onReorder={(fromIndex, toIndex) =>
+                    dispatch(reorderMission({ fromIndex, toIndex }))
+                  }
+                  onRemove={(id) => dispatch(removeMission(id))}
+                />
+              )}
+            </PlannerScrollArea>
+          </div>
 
-        <ScrollArea.Scrollbar className={styles.scrollbar} orientation="vertical">
-          <ScrollArea.Thumb className={styles.scrollThumb} />
-        </ScrollArea.Scrollbar>
-      </ScrollArea.Root>
+          <div
+            className={`${styles.bodyPane} ${!isMissionView ? styles.slidePaneRight : ''}`}
+            aria-hidden={!isMissionView}
+            inert={!isMissionView}
+          >
+            <PlannerScrollArea>
+              {activeDetailMission &&
+                (waypointItems.length === 0 ? (
+                  <div className={styles.emptyState}>
+                    <span className={styles.emptyIcon} aria-hidden="true">
+                      <MapPin size={18} />
+                    </span>
+                    <h3 className={styles.emptyTitle}>No waypoints yet</h3>
+                    <p className={styles.emptyDescription}>
+                      {isAddingWaypoint
+                        ? 'Click anywhere on the map to drop a waypoint.'
+                        : 'Click Add Waypoint, then click on the map to drop points.'}
+                    </p>
+                    <button
+                      type="button"
+                      className={styles.primaryButton}
+                      onClick={() => dispatch(toggleAddingWaypoint())}
+                    >
+                      <MapPinPlus size={14} aria-hidden="true" />
+                      <span>{isAddingWaypoint ? 'Done Adding' : 'Add Waypoint'}</span>
+                    </button>
+                  </div>
+                ) : (
+                  <PlannerList
+                    key={activeDetailMission.id}
+                    items={waypointItems}
+                    onReorder={(fromIndex, toIndex) => {
+                      if (selectedMission) {
+                        dispatch(
+                          reorderWaypoint({ missionId: selectedMission.id, fromIndex, toIndex }),
+                        );
+                      }
+                    }}
+                    onRemove={(id) => {
+                      if (selectedMission) {
+                        dispatch(removeWaypoint({ missionId: selectedMission.id, waypointId: id }));
+                      }
+                    }}
+                  />
+                ))}
+            </PlannerScrollArea>
+          </div>
+        </div>
+      )}
     </aside>
   );
 }

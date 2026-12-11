@@ -53,6 +53,26 @@ button {
   z-index: 100;
 }
 
+/* Keep all Mapbox GL controls strictly inside the unobstructed map area */
+.mapboxgl-control-container {
+  position: absolute;
+  inset: 0 0 var(--map-inset-bottom, 0px) var(--map-inset-left, 0px);
+  pointer-events: none;
+  transition: left var(--planner-transition-duration) ease;
+}
+
+.mapboxgl-ctrl-bottom-left .mapboxgl-ctrl {
+  margin: 0 0 var(--map-padding) var(--map-padding);
+}
+
+.mapboxgl-ctrl-bottom-right {
+  max-width: calc(100% - 120px);
+}
+
+.mapboxgl-ctrl-bottom-right a.mapboxgl-ctrl-logo {
+  margin: 0 -2px -4px 0;
+}
+
 /* Dark theme styling for Mapbox GL controls while preserving 4px radius & 10px edge padding */
 .mapboxgl-ctrl-group {
   background-color: var(--gray-2) !important;
@@ -82,10 +102,46 @@ button {
 }
 
 .mapboxgl-ctrl-attrib {
-  background-color: rgba(25, 25, 27, 0.8) !important;
+  background-color: rgba(25, 25, 27, 0.85) !important;
   color: var(--gray-11) !important;
+}
+
+.mapboxgl-ctrl-bottom-right .mapboxgl-ctrl-attrib:not(.mapboxgl-compact) {
+  border-top-left-radius: var(--radius-default);
+}
+
+.mapboxgl-ctrl-bottom-right .mapboxgl-ctrl-attrib.mapboxgl-compact {
+  margin: 0 var(--map-padding) var(--map-padding) 0;
+  box-shadow: var(--shadow-panel);
+}
+
+.mapboxgl-ctrl-attrib-button {
+  background-color: transparent !important;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg width='24' height='24' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg' fill-rule='evenodd' fill='%23eeeef0'%3E%3Cpath d='M4 10a6 6 0 1 0 12 0 6 6 0 1 0-12 0m5-3a1 1 0 1 0 2 0 1 1 0 1 0-2 0m0 3a1 1 0 1 1 2 0v3a1 1 0 1 1-2 0'/%3E%3C/svg%3E") !important;
+  opacity: 0.78;
+}
+
+.mapboxgl-ctrl-attrib-button:hover {
+  opacity: 1;
 }
 
 .mapboxgl-ctrl-attrib a {
   color: var(--gray-11) !important;
+}
+
+@media (max-width: 767px) {
+  .mapboxgl-control-container {
+    transition: bottom var(--planner-transition-duration) ease;
+  }
+
+  .mapboxgl-ctrl-bottom-right .mapboxgl-ctrl-attrib:not(.mapboxgl-compact) {
+    margin: 0 var(--map-padding) var(--map-padding) 0;
+    border-radius: var(--radius-default);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mapboxgl-control-container {
+    transition: none;
+  }
 }

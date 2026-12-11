@@ -55,10 +55,11 @@ export function MapView() {
       center: DEFAULT_CENTER,
       zoom: DEFAULT_ZOOM,
       attributionControl: true,
+      logoPosition: 'bottom-right',
     });
 
     map.addControl(new mapboxgl.NavigationControl(), 'top-right');
-    map.addControl(new mapboxgl.ScaleControl({ unit: 'imperial' }), 'bottom-right');
+    map.addControl(new mapboxgl.ScaleControl({ unit: 'imperial' }), 'bottom-left');
 
     map.on('load', () => {
       if (mapRef.current !== map) return;
@@ -144,18 +145,20 @@ export function MapView() {
     return (
       <section className={styles.mapWrapper} aria-label="Map">
         <div className={styles.fallback}>
-          <div className={styles.fallbackCard}>
-            <div className={styles.fallbackHeader}>
-              <MapIcon size={16} aria-hidden="true" />
-              <h2 className={styles.fallbackTitle}>Mapbox token required</h2>
+          <div className={styles.fallbackSafeArea}>
+            <div className={styles.fallbackCard}>
+              <div className={styles.fallbackHeader}>
+                <MapIcon size={16} aria-hidden="true" />
+                <h2 className={styles.fallbackTitle}>Mapbox token required</h2>
+              </div>
+              <p className={styles.fallbackText}>
+                Add your Mapbox public token to a <code>.env.local</code> file in the
+                project root, then restart the Vite dev server to load the map.
+              </p>
+              <code className={styles.fallbackCode}>
+                VITE_MAPBOX_ACCESS_TOKEN=pk.your_token_here
+              </code>
             </div>
-            <p className={styles.fallbackText}>
-              Add your Mapbox public token to a <code>.env.local</code> file in the
-              project root, then restart the Vite dev server to load the map.
-            </p>
-            <code className={styles.fallbackCode}>
-              VITE_MAPBOX_ACCESS_TOKEN=pk.your_token_here
-            </code>
           </div>
         </div>
       </section>
