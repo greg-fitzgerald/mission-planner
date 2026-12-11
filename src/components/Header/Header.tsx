@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { Compass, RotateCcw, Save, Settings } from 'lucide-react';
+import { Reset, Save, SettingsAdjust } from '@carbon/icons-react';
 import { Popover, Separator, Switch, Tooltip } from 'radix-ui';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { discardUnsavedChanges, saveMissions } from '../../store/slices/missionsSlice';
@@ -51,10 +51,7 @@ export function Header() {
   return (
     <header className={styles.header}>
       <div className={styles.brand}>
-        <span className={styles.brandIcon} aria-hidden="true">
-          <Compass size={16} />
-        </span>
-        <h1 className={styles.title}>Splash Mission Planner</h1>
+        <h1 className={styles.title}>Mission Planner</h1>
       </div>
 
       <div className={styles.actions}>
@@ -90,7 +87,7 @@ export function Header() {
           aria-keyshortcuts="Control+S"
           onClick={() => dispatch(saveMissions())}
         >
-          <Save size={14} aria-hidden="true" />
+          <Save size={16} aria-hidden="true" />
           <span>Save</span>
         </button>
 
@@ -103,7 +100,7 @@ export function Header() {
                   className={styles.iconButton}
                   aria-label="Settings"
                 >
-                  <Settings size={15} aria-hidden="true" />
+                  <SettingsAdjust size={16} aria-hidden="true" />
                 </button>
               </Popover.Trigger>
             </Tooltip.Trigger>
@@ -182,7 +179,7 @@ export function Header() {
                 disabled={!hasUnsavedChanges}
                 onClick={handleDiscardChanges}
               >
-                <RotateCcw size={13} aria-hidden="true" />
+                <Reset size={14} aria-hidden="true" />
                 <span>Discard unsaved changes</span>
               </button>
             </Popover.Content>
