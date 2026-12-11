@@ -10,12 +10,13 @@ export interface PlannerListItem {
 
 interface PlannerListProps {
   items: PlannerListItem[];
+  selectedId?: string | null;
   onSelect?: (id: string) => void;
   onReorder: (fromIndex: number, toIndex: number) => void;
   onRemove: (id: string) => void;
 }
 
-export function PlannerList({ items, onSelect, onReorder, onRemove }: PlannerListProps) {
+export function PlannerList({ items, selectedId, onSelect, onReorder, onRemove }: PlannerListProps) {
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
   const canDrag = items.length > 1;
@@ -51,6 +52,7 @@ export function PlannerList({ items, onSelect, onReorder, onRemove }: PlannerLis
             draggable={canDrag}
             data-dragging={dragIndex === index || undefined}
             data-drop={drop}
+            data-selected={selectedId === item.id || undefined}
             className={styles.row}
             onDragStart={(e) => {
               if ((e.target as HTMLElement).closest('[data-row-actions]')) {
@@ -80,6 +82,7 @@ export function PlannerList({ items, onSelect, onReorder, onRemove }: PlannerLis
               <button
                 type="button"
                 className={`${styles.rowContent} ${styles.rowSelectButton}`}
+                aria-pressed={selectedId !== undefined ? selectedId === item.id : undefined}
                 onClick={() => onSelect(item.id)}
               >
                 {body}
