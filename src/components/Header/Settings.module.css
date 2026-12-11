@@ -1,0 +1,182 @@
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: var(--radius-default);
+  border: 1px solid var(--gray-6);
+  background-color: var(--gray-3);
+  color: var(--gray-11);
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.iconButton:hover {
+  background-color: var(--gray-4);
+  color: var(--gray-12);
+  border-color: var(--gray-7);
+}
+
+.iconButton[data-state='open'] {
+  background-color: var(--gray-5);
+  border-color: var(--gray-8);
+  color: var(--gray-12);
+}
+
+.popoverContent {
+  width: 264px;
+  max-width: calc(100vw - 20px);
+  padding: 12px;
+  border-radius: var(--radius-default);
+  background-color: var(--gray-2);
+  border: 1px solid var(--gray-6);
+  box-shadow: var(--shadow-popover);
+  z-index: 50;
+}
+
+.popoverTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gray-12);
+}
+
+.popoverSeparator {
+  height: 1px;
+  margin: 10px 0;
+  background-color: var(--gray-5);
+}
+
+.settingsList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.settingGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.settingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.settingLabel {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--gray-12);
+  cursor: pointer;
+}
+
+.settingHint {
+  margin: 0;
+  font-size: 11px;
+  color: var(--gray-10);
+  line-height: 1.4;
+}
+
+.segmentedControl {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: var(--radius-default);
+  background-color: var(--gray-1);
+  border: 1px solid var(--gray-5);
+}
+
+.segmentedButton {
+  min-width: 44px;
+  height: 24px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 2px;
+  background-color: transparent;
+  color: var(--gray-10);
+  font-size: 12px;
+  font-weight: 600;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.segmentedButton:hover {
+  color: var(--gray-12);
+}
+
+.segmentedButton[aria-pressed='true'] {
+  background-color: var(--accent-4);
+  color: var(--accent-12);
+  box-shadow: inset 0 0 0 1px var(--accent-6);
+}
+
+.switchRoot {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  padding: 0;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--gray-6);
+  background-color: var(--gray-4);
+  flex-shrink: 0;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.switchRoot[data-state='checked'] {
+  background-color: var(--accent-9);
+  border-color: var(--accent-9);
+}
+
+.switchThumb {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background-color: var(--gray-12);
+  transform: translateX(2px);
+  transition: transform 140ms ease, background-color 140ms ease;
+}
+
+.switchRoot[data-state='checked'] .switchThumb {
+  transform: translateX(18px);
+  background-color: var(--accent-contrast);
+}
+
+.discardButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--radius-default);
+  border: 1px solid var(--status-danger-border);
+  background-color: var(--status-danger-bg);
+  color: var(--status-danger-text);
+  font-size: 12px;
+  font-weight: 500;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.discardButton:hover:not(:disabled) {
+  background-color: var(--status-danger-bg-hover);
+  border-color: var(--status-danger-border-hover);
+  color: var(--status-danger-text-hover);
+}
+
+.discardButton:disabled {
+  background-color: var(--gray-3);
+  border-color: var(--gray-5);
+  color: var(--gray-9);
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switchRoot,
+  .switchThumb {
+    transition: none;
+  }
+}

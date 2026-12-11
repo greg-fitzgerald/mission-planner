@@ -1,96 +1,51 @@
-import { configureStore, createListenerMiddleware, isAnyOf } from '@reduxjs/toolkit';
-import missionsReducer, {
-  addWaypoint,
-  createMission,
-  moveWaypoint,
-  removeMission,
-  removeWaypoint,
-  renameMission,
-  renameWaypoint,
-  reorderMission,
-  reorderWaypoint,
-  restoreMission,
-  restoreWaypoint,
-  saveMissions,
-  missionsSaved,
-  snapshotForSave,
-  setMissionColor,
-} from './slices/missionsSlice';
-import uiReducer, {
-  setAutosave,
-  setBasemap,
-  setDistanceUnit,
-  setTheme,
-  showToast,
-} from './slices/uiSlice';
+import { configureStore, createListenerMiddleware } from '@reduxjs/toolkit';
+import missionsReducer, { missionsSaved, saveMissions } from './missionsSlice';
+import { selectDirtyMissionIds, selectHasUnsavedChanges } from './selectors';
+import uiReducer, { showToast, updateSettings } from './uiSlice';
 import { savePersistedMissions, savePersistedSettings } from '../utils/storage';
 
-const persistenceMiddleware = createListenerMiddleware();
+const persistence = createListenerMiddleware();
 
-const missionMutationMatcher = isAnyOf(
-  createMission,
-  renameMission,
-  reorderMission,
-  removeMission,
-  restoreMission,
-  addWaypoint,
-  renameWaypoint,
-  setMissionColor,
-  moveWaypoint,
-  reorderWaypoint,
-  removeWaypoint,
-  restoreWaypoint,
-);
+export const store = configureStore({
+  reducer: { missions: missionsReducer, ui: uiReducer },
+  middleware: (getDefaultMiddleware) => getDefaultMiddleware().prepend(persistence.middleware),
+});
 
-persistenceMiddleware.startListening({
-  actionCreator: saveMissions,
+export type RootState = ReturnType<typeof store.getState>;
+export type AppDispatch = typeof store.dispatch;
+
+function snapshotForSave(state: RootState) {
+  const lastSavedAt = new Date().toISOString();
+  const dirtyIds = selectDirtyMissionIds(state);
+  const items = state.missions.items.map((mission) =>
+    mission.savedAt && !dirtyIds.has(mission.id) ? mission : { ...mission, savedAt: lastSavedAt },
+  );
+  return { items, lastSavedAt };
+}
+
+const listen = persistence.startListening.withTypes<RootState, AppDispatch>();
+
+listen({
+  actionCreator: updateSettings,
+  effect: (_, api) => {
+    savePersistedSettings(api.getState().ui.settings);
+  },
+});
+
+listen({
+  predicate: (action, state, previous) =>
+    saveMissions.match(action) ||
+    (state.ui.settings.autosave &&
+      (!previous.ui.settings.autosave || state.missions.items !== previous.missions.items)),
   effect: (action, api) => {
-    const state = api.getState() as RootState;
-    if (!state.missions.hasUnsavedChanges) return;
-    const snapshot = snapshotForSave(state.missions);
+    const state = api.getState();
+    if (!selectHasUnsavedChanges(state)) return;
+    const snapshot = snapshotForSave(state);
     if (!savePersistedMissions(snapshot)) {
       api.dispatch(showToast({ message: 'Unable to save to browser storage', isError: true }));
       return;
     }
     api.dispatch(missionsSaved(snapshot));
-    if (action.payload === 'manual') api.dispatch(showToast({ message: 'Missions saved' }));
+    if (saveMissions.match(action)) api.dispatch(showToast({ message: 'Missions saved' }));
   },
 });
-
-persistenceMiddleware.startListening({
-  matcher: missionMutationMatcher,
-  effect: (_action, api) => {
-    const state = api.getState() as RootState;
-    if (state.ui.autosave && state.missions.hasUnsavedChanges) {
-      api.dispatch(saveMissions('auto'));
-    }
-  },
-});
-
-persistenceMiddleware.startListening({
-  matcher: isAnyOf(setDistanceUnit, setAutosave, setTheme, setBasemap),
-  effect: (action, api) => {
-    const state = api.getState() as RootState;
-    savePersistedSettings({
-      distanceUnit: state.ui.distanceUnit,
-      autosave: state.ui.autosave,
-      theme: state.ui.theme,
-      basemap: state.ui.basemap,
-    });
-    if (setAutosave.match(action) && action.payload && state.missions.hasUnsavedChanges) {
-      api.dispatch(saveMissions('auto'));
-    }
-  },
-});
-
-export const store = configureStore({
-  reducer: {
-    missions: missionsReducer,
-    ui: uiReducer,
-  },
-  middleware: (getDefaultMiddleware) =>
-    getDefaultMiddleware().prepend(persistenceMiddleware.middleware),
-});
-
-export type RootState = ReturnType<typeof store.getState>;
-export type AppDispatch = typeof store.dispatch;

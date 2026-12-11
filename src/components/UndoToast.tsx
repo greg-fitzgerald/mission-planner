@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type FocusEvent } from 'react';
 import { Close, Undo } from '@carbon/icons-react';
-import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { restoreMission, restoreWaypoint } from '../../store/slices/missionsSlice';
-import { dismissToast } from '../../store/slices/uiSlice';
+import { useAppDispatch, useAppSelector } from '../store/hooks';
+import { restoreDeletedItem } from '../store/missionsSlice';
+import { dismissToast } from '../store/uiSlice';
 import styles from './UndoToast.module.css';
 
 const TOAST_DURATION_MS = 5000;
@@ -38,22 +38,7 @@ export function UndoToast() {
 
   const handleUndo = useCallback(() => {
     if (!toast?.undo) return;
-    if (toast.undo.type === 'restoreMission') {
-      dispatch(
-        restoreMission({
-          mission: toast.undo.mission,
-          index: toast.undo.index,
-        }),
-      );
-    } else if (toast.undo.type === 'restoreWaypoint') {
-      dispatch(
-        restoreWaypoint({
-          missionId: toast.undo.missionId,
-          waypoint: toast.undo.waypoint,
-          index: toast.undo.index,
-        }),
-      );
-    }
+    dispatch(restoreDeletedItem(toast.undo));
     dispatch(dismissToast(toast.id));
   }, [dispatch, toast]);
 

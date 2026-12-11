@@ -3,6 +3,10 @@ import type { Coordinates, DistanceUnit, Waypoint } from '../types/mission';
 const EARTH_RADIUS_KM = 6371.0088;
 const KM_TO_MILES = 0.6213711922;
 
+export function sameCoordinates(a: Coordinates, b: Coordinates) {
+  return a.lng === b.lng && a.lat === b.lat;
+}
+
 function toRadians(degrees: number): number {
   return (degrees * Math.PI) / 180;
 }
@@ -55,31 +59,6 @@ export function formatDistance(distanceKm: number, unit: DistanceUnit): string {
   if (value < 0.1) return `${value.toFixed(2)} ${unit}`;
   if (value < 100) return `${value.toFixed(1)} ${unit}`;
   return `${Math.round(value).toLocaleString()} ${unit}`;
-}
-
-/**
- * Computes [[minLng, minLat], [maxLng, maxLat]] bounds for a list of waypoints, or null if empty.
- */
-export function getWaypointsBounds(
-  waypoints: readonly Waypoint[],
-): [[number, number], [number, number]] | null {
-  if (waypoints.length === 0) return null;
-  let minLng = Infinity;
-  let minLat = Infinity;
-  let maxLng = -Infinity;
-  let maxLat = -Infinity;
-
-  for (const wp of waypoints) {
-    if (wp.coordinates.lng < minLng) minLng = wp.coordinates.lng;
-    if (wp.coordinates.lat < minLat) minLat = wp.coordinates.lat;
-    if (wp.coordinates.lng > maxLng) maxLng = wp.coordinates.lng;
-    if (wp.coordinates.lat > maxLat) maxLat = wp.coordinates.lat;
-  }
-
-  return [
-    [minLng, minLat],
-    [maxLng, maxLat],
-  ];
 }
 
 /**
