@@ -114,9 +114,8 @@
   --header-height: 52px;
   --planner-width: 320px;
   --planner-collapsed-width: 52px;
-  --planner-mobile-collapsed-height: 54px;
+  --planner-mobile-collapsed-height: calc(54px + env(safe-area-inset-bottom));
   --planner-mobile-half-height: 44vh;
-  --planner-mobile-full-height: calc(100% - var(--map-padding) * 2);
   --planner-transition-duration: 160ms;
 
   /* Elevation */

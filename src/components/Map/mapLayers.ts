@@ -583,11 +583,11 @@ export function getFitPadding(
     return { top: vertical, bottom: vertical, left, right };
   }
 
-  let sheetPx = 64; // --planner-mobile-collapsed-height (54px) + --map-padding (10px)
+  let sheetPx = 54;
   if (mobileSheetHeight === 'half') {
-    sheetPx = Math.round(height * 0.44) + 10;
+    sheetPx = Math.round(window.innerHeight * 0.44);
   } else if (mobileSheetHeight === 'full') {
-    sheetPx = Math.round(height * 0.85) + 10;
+    sheetPx = height;
   }
   const top = 64;
   const bottom = Math.min(sheetPx + 48, Math.max(48, height - top - 100));

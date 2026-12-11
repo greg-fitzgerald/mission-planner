@@ -88,6 +88,7 @@ export function MapView() {
   const lastPlacementClickRef = useRef<{ time: number; x: number; y: number } | null>(null);
 
   const basemap = useAppSelector((state) => state.ui.basemap);
+  const [basemapMenuSide, setBasemapMenuSide] = useState<'top' | 'bottom'>('bottom');
   const basemapRef = useRef(basemap);
   const [isMapLoaded, setIsMapLoaded] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
@@ -700,7 +701,13 @@ export function MapView() {
   return (
     <section className={styles.mapWrapper} aria-label="Map">
       <div ref={containerRef} className={styles.mapCanvas} />
-      <Select.Root value={basemap} onValueChange={handleBasemapChange}>
+      <Select.Root
+        value={basemap}
+        onValueChange={handleBasemapChange}
+        onOpenChange={(open) => {
+          if (open) setBasemapMenuSide(window.matchMedia('(max-width: 767px)').matches ? 'top' : 'bottom');
+        }}
+      >
         <Select.Trigger className={styles.basemapTrigger} aria-label="Basemap">
           <Select.Value />
           <Select.Icon className={styles.basemapChevron}>
@@ -708,7 +715,7 @@ export function MapView() {
           </Select.Icon>
         </Select.Trigger>
         <Select.Portal>
-          <Select.Content className={styles.basemapMenu} position="popper" align="end" sideOffset={4}>
+          <Select.Content className={styles.basemapMenu} position="popper" side={basemapMenuSide} align="end" sideOffset={4}>
             <Select.Viewport className={styles.basemapViewport}>
               {Object.keys(BASEMAP_STYLES).map((name) => (
                 <Select.Item key={name} value={name} className={styles.basemapItem}>

@@ -25,20 +25,10 @@
   .workspace,
   .workspace[data-planner-collapsed='true'] {
     --map-inset-left: 0px;
-  }
-
-  .workspace,
-  .workspace[data-mobile-sheet='half'] {
-    --map-inset-bottom: calc(var(--map-padding) + var(--planner-mobile-half-height));
-  }
-
-  .workspace[data-planner-collapsed='true'],
-  .workspace[data-mobile-sheet='collapsed'] {
-    --map-inset-bottom: calc(var(--map-padding) + var(--planner-mobile-collapsed-height));
+    --map-inset-bottom: var(--sheet-height, var(--planner-mobile-half-height));
   }
 
   .workspace[data-mobile-sheet='full'] {
-    --map-inset-bottom: calc(var(--map-padding) + var(--planner-mobile-half-height));
-    --toast-inset-bottom: var(--map-padding);
+    --toast-inset-bottom: calc(var(--map-padding) + env(safe-area-inset-bottom));
   }
 }

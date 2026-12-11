@@ -978,12 +978,11 @@
   }
 
   .panel {
-    top: auto;
-    left: var(--map-padding);
-    right: var(--map-padding);
-    bottom: var(--map-padding);
+    inset: auto 0 0;
     width: auto;
     height: var(--planner-mobile-half-height);
+    border-radius: var(--radius-default) var(--radius-default) 0 0;
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     transition: height var(--planner-transition-duration) ease;
   }
 
@@ -998,7 +997,7 @@
   }
 
   .panel[data-mobile-sheet='full'] {
-    height: var(--planner-mobile-full-height);
+    height: 100%;
   }
 
   .panel[data-sheet-dragging='true'] {

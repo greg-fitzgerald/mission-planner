@@ -220,9 +220,23 @@
 }
 
 @media (max-width: 767px) {
+  .mapWrapper {
+    clip-path: inset(0 0 var(--map-inset-bottom) 0);
+  }
+
+  [data-mobile-sheet='full']:not(:has(> [data-sheet-dragging='true'])) > .mapWrapper {
+    visibility: hidden;
+  }
+
+  .basemapTrigger {
+    top: auto;
+    bottom: calc(var(--map-inset-bottom) + var(--map-padding));
+    right: calc(env(safe-area-inset-right) + var(--map-padding) * 2 + var(--map-control-size));
+  }
+
   .fallbackSafeArea {
     padding: 16px;
-    transition: bottom var(--planner-transition-duration) ease;
+    transition: none;
   }
 }
 

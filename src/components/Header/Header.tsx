@@ -101,7 +101,7 @@ export function Header() {
           <Tooltip.Trigger asChild>
             <div
               tabIndex={0}
-              className={`${styles.statusPill} ${statusToneClass}`}
+              className={`${styles.saveStatus} ${statusToneClass}`}
               role="status"
               aria-live="polite"
             >

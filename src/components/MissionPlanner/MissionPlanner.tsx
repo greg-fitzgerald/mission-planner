@@ -172,10 +172,26 @@ export function MissionPlanner() {
     pointerId: number;
     startY: number;
     startHeight: number;
+    collapsedHeight: number;
     moved: boolean;
   } | null>(null);
   const suppressSheetClickRef = useRef(false);
   const [dragHeightPx, setDragHeightPx] = useState<number | null>(null);
+
+  // Keep the map controls at the sheet edge during both dragging and snapping.
+  useEffect(() => {
+    const panel = panelRef.current;
+    const workspace = panel?.parentElement;
+    if (!panel || !workspace) return;
+    const observer = new ResizeObserver(() => {
+      workspace.style.setProperty('--sheet-height', `${panel.offsetHeight}px`);
+    });
+    observer.observe(panel, { box: 'border-box' });
+    return () => {
+      observer.disconnect();
+      workspace.style.removeProperty('--sheet-height');
+    };
+  }, []);
 
   const handleSheetPointerDown = (e: PointerEvent<HTMLButtonElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -186,6 +202,7 @@ export function MissionPlanner() {
       pointerId: e.pointerId,
       startY: e.clientY,
       startHeight: panelEl.getBoundingClientRect().height,
+      collapsedHeight: SHEET_COLLAPSED_HEIGHT_PX + parseFloat(getComputedStyle(panelEl).paddingBottom),
       moved: false,
     };
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -199,10 +216,9 @@ export function MissionPlanner() {
     if (!drag.moved && Math.abs(deltaY) < SHEET_DRAG_THRESHOLD_PX) return;
 
     drag.moved = true;
-    const parentHeight = panelRef.current?.parentElement?.clientHeight ?? window.innerHeight;
-    const maxHeight = Math.max(SHEET_COLLAPSED_HEIGHT_PX, parentHeight - 20);
+    const maxHeight = panelRef.current?.parentElement?.clientHeight ?? window.innerHeight;
     const nextHeight = Math.max(
-      SHEET_COLLAPSED_HEIGHT_PX,
+      drag.collapsedHeight,
       Math.min(maxHeight, drag.startHeight + deltaY),
     );
     setDragHeightPx(nextHeight);
@@ -224,11 +240,10 @@ export function MissionPlanner() {
     if (cancelled) return;
 
     const deltaY = drag.startY - e.clientY;
-    const parentHeight = panelRef.current?.parentElement?.clientHeight ?? window.innerHeight;
-    const fullHeight = Math.max(SHEET_COLLAPSED_HEIGHT_PX + 120, parentHeight - 20);
+    const fullHeight = panelRef.current?.parentElement?.clientHeight ?? window.innerHeight;
     const halfHeight = Math.min(fullHeight - 40, Math.round(window.innerHeight * 0.44));
     const finalHeight = Math.max(
-      SHEET_COLLAPSED_HEIGHT_PX,
+      drag.collapsedHeight,
       Math.min(fullHeight, drag.startHeight + deltaY),
     );
 
@@ -240,14 +255,14 @@ export function MissionPlanner() {
         nextSheet = 'half';
       }
     } else if (deltaY <= -SHEET_SNAP_DELTA_PX) {
-      if (finalHeight <= (SHEET_COLLAPSED_HEIGHT_PX + halfHeight) / 2 || mobileSheetHeight === 'half') {
+      if (finalHeight <= (drag.collapsedHeight + halfHeight) / 2 || mobileSheetHeight === 'half') {
         nextSheet = 'collapsed';
       } else {
         nextSheet = 'half';
       }
     } else {
       const candidates: Array<{ height: MobileSheetHeight; px: number }> = [
-        { height: 'collapsed', px: SHEET_COLLAPSED_HEIGHT_PX },
+        { height: 'collapsed', px: drag.collapsedHeight },
         { height: 'half', px: halfHeight },
         { height: 'full', px: fullHeight },
       ];
