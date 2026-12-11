@@ -27,11 +27,17 @@
     --map-inset-left: 0px;
   }
 
-  .workspace {
-    --map-inset-bottom: calc(var(--map-padding) + var(--planner-mobile-height));
+  .workspace,
+  .workspace[data-mobile-sheet='half'] {
+    --map-inset-bottom: calc(var(--map-padding) + var(--planner-mobile-half-height));
   }
 
-  .workspace[data-planner-collapsed='true'] {
+  .workspace[data-planner-collapsed='true'],
+  .workspace[data-mobile-sheet='collapsed'] {
     --map-inset-bottom: calc(var(--map-padding) + var(--planner-mobile-collapsed-height));
+  }
+
+  .workspace[data-mobile-sheet='full'] {
+    --map-inset-bottom: calc(var(--map-padding) + var(--planner-mobile-half-height));
   }
 }
