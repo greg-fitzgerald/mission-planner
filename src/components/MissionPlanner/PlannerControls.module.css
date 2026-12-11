@@ -1,0 +1,216 @@
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  flex-shrink: 0;
+  border-radius: var(--radius-default);
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: var(--gray-11);
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.iconButton:hover:not(:disabled) {
+  background-color: var(--gray-4);
+  color: var(--gray-12);
+}
+
+.primaryButton {
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius-default);
+  border: none;
+  background-color: var(--accent-9);
+  color: var(--accent-contrast);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background-color 120ms ease;
+}
+
+.primaryButton:hover {
+  background-color: var(--accent-10);
+}
+
+.listAddButton,
+.railAddButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  border-radius: var(--radius-default);
+  border: 1px dashed var(--gray-6);
+  background-color: transparent;
+  color: var(--gray-11);
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.listAddButton {
+  gap: 6px;
+  width: 100%;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.railAddButton {
+  width: 34px;
+  padding: 0;
+}
+
+.listAddButton:hover,
+.railAddButton:hover {
+  background-color: var(--gray-3);
+  border-color: var(--gray-7);
+  border-style: solid;
+  color: var(--gray-12);
+}
+
+.listAddButton[aria-pressed='true'],
+.railAddButton[aria-pressed='true'] {
+  background-color: var(--accent-9);
+  border: 1px solid var(--accent-9);
+  color: var(--accent-contrast);
+  font-weight: 600;
+}
+
+.listAddButton[aria-pressed='true']:hover,
+.railAddButton[aria-pressed='true']:hover {
+  background-color: var(--accent-10);
+  border-color: var(--accent-10);
+}
+
+.renameInput {
+  min-width: 0;
+  border-radius: var(--radius-default);
+  border: 1px solid var(--accent-8);
+  background-color: var(--gray-1);
+  color: var(--gray-12);
+  outline: 2px solid transparent;
+  box-shadow: 0 0 0 2px var(--accent-a5);
+}
+
+.actionButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-default);
+  background-color: transparent;
+  color: var(--gray-10);
+  transition: opacity 120ms ease, background-color 120ms ease, color 120ms ease;
+}
+
+.waypoint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 2px solid var(--marker-color);
+  background-color: var(--gray-2);
+  color: var(--gray-12);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+.markerButton {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.rowMarker {
+  position: relative;
+  z-index: 1;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2.5px solid var(--marker-color);
+  background-color: transparent;
+  flex-shrink: 0;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+
+.markerButton:hover .rowMarker {
+  transform: scale(1.18);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--marker-color) 30%, transparent);
+}
+
+.colorPopover {
+  z-index: 100;
+  padding: 8px;
+  border-radius: var(--radius-default);
+  background-color: var(--gray-2);
+  border: 1px solid var(--gray-6);
+  box-shadow: var(--shadow-popover);
+}
+
+.colorPopoverTitle {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--gray-11);
+  margin-bottom: 6px;
+}
+
+.swatchGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 22px);
+  gap: 6px;
+}
+
+.colorSwatch {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background-color: var(--swatch-color);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.colorSwatch:hover {
+  transform: scale(1.12);
+}
+
+.colorSwatch[aria-pressed='true'] {
+  border-color: var(--gray-1);
+  box-shadow: 0 0 0 2px var(--gray-12);
+}
+
+@media (pointer: coarse) {
+  .swatchGrid {
+    grid-template-columns: repeat(4, 28px);
+    gap: 8px;
+  }
+
+  .colorSwatch {
+    width: 28px;
+    height: 28px;
+  }
+}

@@ -13,22 +13,23 @@
   min-height: 0;
   width: 100%;
   overflow: hidden;
+  --planner-dock: left;
   --map-inset-bottom: 0px;
   --map-inset-left: calc(var(--map-padding) + var(--planner-width));
 }
 
-.workspace[data-planner-collapsed='true'] {
-  --map-inset-left: calc(var(--map-padding) + var(--planner-collapsed-width));
+.workspace[data-mobile-sheet='collapsed'] {
+  --planner-width: var(--planner-collapsed-width);
 }
 
 @media (max-width: 767px) {
-  .workspace,
-  .workspace[data-planner-collapsed='true'] {
+  .workspace {
+    --planner-dock: bottom;
     --map-inset-left: 0px;
     --map-inset-bottom: var(--sheet-height, var(--planner-mobile-half-height));
   }
 
   .workspace[data-mobile-sheet='full'] {
-    --toast-inset-bottom: calc(var(--map-padding) + env(safe-area-inset-bottom));
+    --toast-inset-bottom: calc(var(--map-padding) + var(--safe-area-bottom));
   }
 }
