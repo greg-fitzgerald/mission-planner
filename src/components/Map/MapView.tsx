@@ -1,27 +1,52 @@
 import { useEffect, useRef, useState } from 'react';
 import mapboxgl from 'mapbox-gl';
 import { AlertTriangle, Map as MapIcon } from 'lucide-react';
+import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import { addWaypoint } from '../../store/slices/missionsSlice';
+import { setAddingWaypoint } from '../../store/slices/uiSlice';
+import type { Waypoint } from '../../types/mission';
 import styles from './MapView.module.css';
 
 const DEFAULT_CENTER: [number, number] = [-123.0, 44.0];
 const DEFAULT_ZOOM = 9;
 const MAPBOX_STYLE = 'mapbox://styles/mapbox/dark-v11';
+const WAYPOINTS_SOURCE_ID = 'active-mission-waypoints';
+
+function buildWaypointsGeoJson(waypoints: Waypoint[]) {
+  const coords = waypoints.map((wp): [number, number] => [wp.coordinates.lng, wp.coordinates.lat]);
+  const features = [
+    ...(coords.length >= 2
+      ? [{ type: 'Feature' as const, properties: {}, geometry: { type: 'LineString' as const, coordinates: coords } }]
+      : []),
+    ...waypoints.map((wp, i) => ({
+      type: 'Feature' as const,
+      properties: { id: wp.id, name: wp.name },
+      geometry: { type: 'Point' as const, coordinates: coords[i] },
+    })),
+  ];
+  return { type: 'FeatureCollection' as const, features };
+}
 
 export function MapView() {
+  const dispatch = useAppDispatch();
+  const selectedMission = useAppSelector(
+    (state) => state.missions.items.find((m) => m.id === state.missions.selectedMissionId) ?? null,
+  );
+  const isAddingWaypoint = useAppSelector((state) => state.ui.isAddingWaypoint);
+
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
+  const [isMapLoaded, setIsMapLoaded] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
 
   const mapboxToken =
-    (import.meta.env.VITE_MAPBOX_ACCESS_TOKEN ?? import.meta.env.VITE_MAPBOX_TOKEN)?.trim() ??
-    '';
+    (import.meta.env.VITE_MAPBOX_ACCESS_TOKEN ?? import.meta.env.VITE_MAPBOX_TOKEN)?.trim() ?? '';
 
   useEffect(() => {
-    if (!mapboxToken || !containerRef.current) {
-      return;
-    }
+    if (!mapboxToken || !containerRef.current) return;
 
     setMapError(null);
+    setIsMapLoaded(false);
     mapboxgl.accessToken = mapboxToken;
 
     const map = new mapboxgl.Map({
@@ -35,18 +60,85 @@ export function MapView() {
     map.addControl(new mapboxgl.NavigationControl(), 'top-right');
     map.addControl(new mapboxgl.ScaleControl({ unit: 'imperial' }), 'bottom-right');
 
+    map.on('load', () => {
+      if (mapRef.current !== map) return;
+
+      map.addSource(WAYPOINTS_SOURCE_ID, { type: 'geojson', data: buildWaypointsGeoJson([]) });
+      map.addLayer({
+        id: 'active-mission-route',
+        type: 'line',
+        source: WAYPOINTS_SOURCE_ID,
+        filter: ['==', ['geometry-type'], 'LineString'],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#52cbff', 'line-width': 2.5, 'line-opacity': 0.85 },
+      });
+      map.addLayer({
+        id: 'active-mission-points',
+        type: 'circle',
+        source: WAYPOINTS_SOURCE_ID,
+        filter: ['==', ['geometry-type'], 'Point'],
+        paint: {
+          'circle-radius': 6,
+          'circle-color': '#19191b',
+          'circle-stroke-width': 2.5,
+          'circle-stroke-color': '#52cbff',
+        },
+      });
+      setIsMapLoaded(true);
+    });
+
     map.on('error', (event) => {
-      const message = event.error?.message ?? 'Unable to load Mapbox tiles.';
-      setMapError(message);
+      setMapError(event.error?.message ?? 'Unable to load Mapbox tiles.');
     });
 
     mapRef.current = map;
 
     return () => {
-      map.remove();
       mapRef.current = null;
+      setIsMapLoaded(false);
+      map.remove();
     };
   }, [mapboxToken]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !isMapLoaded) return;
+    const source = map.getSource(WAYPOINTS_SOURCE_ID) as mapboxgl.GeoJSONSource | undefined;
+    source?.setData(buildWaypointsGeoJson(selectedMission?.waypoints ?? []));
+  }, [isMapLoaded, selectedMission?.waypoints]);
+
+  const selectedMissionId = selectedMission?.id ?? null;
+
+  useEffect(() => {
+    if (!isAddingWaypoint || !selectedMissionId) return;
+
+    const map = mapRef.current;
+    const handleClick = (event: mapboxgl.MapMouseEvent) => {
+      dispatch(
+        addWaypoint({
+          missionId: selectedMissionId,
+          coordinates: { lng: event.lngLat.lng, lat: event.lngLat.lat },
+        }),
+      );
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') dispatch(setAddingWaypoint(false));
+    };
+
+    if (map) {
+      map.getCanvas().style.cursor = 'crosshair';
+      map.on('click', handleClick);
+    }
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      if (map && mapRef.current === map) {
+        map.getCanvas().style.cursor = '';
+        map.off('click', handleClick);
+      }
+    };
+  }, [dispatch, isAddingWaypoint, selectedMissionId, mapboxToken]);
 
   if (!mapboxToken) {
     return (
@@ -73,6 +165,11 @@ export function MapView() {
   return (
     <section className={styles.mapWrapper} aria-label="Map">
       <div ref={containerRef} className={styles.mapCanvas} />
+      {isAddingWaypoint && selectedMission && (
+        <div className={styles.placementHint} role="status">
+          Click the map to drop a waypoint · Esc to finish
+        </div>
+      )}
       {mapError && (
         <div className={styles.errorBanner} role="alert">
           <AlertTriangle size={14} aria-hidden="true" />
