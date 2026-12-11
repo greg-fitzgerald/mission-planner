@@ -77,6 +77,28 @@
   overflow-x: auto;
 }
 
+.placementHint {
+  position: absolute;
+  top: var(--map-padding);
+  left: calc(50% + var(--map-inset-left, 0px) / 2);
+  transform: translateX(-50%);
+  max-width: calc(100% - var(--map-inset-left, 0px) - var(--map-padding) * 2);
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background-color: rgba(25, 25, 27, 0.92);
+  border: 1px solid var(--accent-6);
+  color: var(--gray-12);
+  font-size: 12px;
+  box-shadow: var(--shadow-panel);
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  z-index: 15;
+  transition: left var(--planner-transition-duration) ease;
+}
+
 .errorBanner {
   position: absolute;
   top: var(--map-padding);
@@ -106,7 +128,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fallbackSafeArea {
+  .fallbackSafeArea,
+  .placementHint {
     transition: none;
   }
 }
