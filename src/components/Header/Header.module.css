@@ -1,0 +1,183 @@
+.header {
+  height: var(--header-height);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 14px;
+  background-color: var(--gray-2);
+  border-bottom: 1px solid var(--gray-5);
+  z-index: 20;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brandIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-default);
+  background-color: var(--accent-3);
+  border: 1px solid var(--accent-6);
+  color: var(--accent-9);
+  flex-shrink: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--gray-12);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.statusPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid transparent;
+  user-select: none;
+}
+
+.statusSaved {
+  background-color: var(--status-saved-bg);
+  border-color: var(--status-saved-border);
+  color: var(--status-saved-text);
+}
+
+.statusUnsaved {
+  background-color: var(--status-unsaved-bg);
+  border-color: var(--status-unsaved-border);
+  color: var(--status-unsaved-text);
+}
+
+.statusDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.statusSaved .statusDot {
+  background-color: var(--status-saved-dot);
+  box-shadow: 0 0 8px var(--status-saved-dot);
+}
+
+.statusUnsaved .statusDot {
+  background-color: var(--status-unsaved-dot);
+  box-shadow: 0 0 8px var(--status-unsaved-dot);
+}
+
+.saveButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: var(--radius-default);
+  border: 1px solid transparent;
+  background-color: var(--accent-9);
+  color: var(--accent-contrast);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background-color 120ms ease, opacity 120ms ease;
+}
+
+.saveButton:hover:not(:disabled) {
+  background-color: var(--accent-10);
+}
+
+.saveButton:disabled {
+  background-color: var(--gray-3);
+  border-color: var(--gray-5);
+  color: var(--gray-9);
+  cursor: default;
+}
+
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: var(--radius-default);
+  border: 1px solid var(--gray-6);
+  background-color: var(--gray-3);
+  color: var(--gray-11);
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.iconButton:hover {
+  background-color: var(--gray-4);
+  color: var(--gray-12);
+  border-color: var(--gray-7);
+}
+
+.iconButton[data-state='open'] {
+  background-color: var(--accent-3);
+  border-color: var(--accent-7);
+  color: var(--accent-11);
+}
+
+.popoverContent {
+  width: 240px;
+  padding: 12px;
+  border-radius: var(--radius-default);
+  background-color: var(--gray-2);
+  border: 1px solid var(--gray-6);
+  box-shadow: var(--shadow-popover);
+  z-index: 50;
+}
+
+.popoverTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gray-12);
+}
+
+.popoverSeparator {
+  height: 1px;
+  margin: 10px 0;
+  background-color: var(--gray-5);
+}
+
+.popoverBody {
+  margin: 0;
+  font-size: 12px;
+  color: var(--gray-11);
+  line-height: 1.5;
+}
+
+@media (max-width: 520px) {
+  .statusLabel {
+    display: none;
+  }
+
+  .statusPill {
+    padding: 0 8px;
+  }
+}

@@ -1,0 +1,240 @@
+import {
+  ArrowLeft,
+  MapPin,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
+  Route,
+} from 'lucide-react';
+import { ScrollArea, Separator, Tooltip } from 'radix-ui';
+import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import { createMission, selectMission } from '../../store/slices/missionsSlice';
+import { togglePlannerCollapsed } from '../../store/slices/uiSlice';
+import styles from './MissionPlanner.module.css';
+
+export function MissionPlanner() {
+  const dispatch = useAppDispatch();
+  const missions = useAppSelector((state) => state.missions.items);
+  const selectedMissionId = useAppSelector((state) => state.missions.selectedMissionId);
+  const isCollapsed = useAppSelector((state) => state.ui.isPlannerCollapsed);
+
+  const selectedMission =
+    missions.find((mission) => mission.id === selectedMissionId) ?? null;
+
+  return (
+    <aside
+      className={`${styles.panel} ${isCollapsed ? styles.panelCollapsed : ''}`}
+      aria-label="Mission planner"
+    >
+      <div className={styles.panelHeader}>
+        {!isCollapsed ? (
+          <>
+            <div className={styles.headerLeft}>
+              {selectedMission && (
+                <Tooltip.Root>
+                  <Tooltip.Trigger asChild>
+                    <button
+                      type="button"
+                      className={styles.iconButton}
+                      onClick={() => dispatch(selectMission(null))}
+                      aria-label="Back to missions"
+                    >
+                      <ArrowLeft size={15} aria-hidden="true" />
+                    </button>
+                  </Tooltip.Trigger>
+                  <Tooltip.Portal>
+                    <Tooltip.Content className="radix-tooltip" sideOffset={6}>
+                      All missions
+                    </Tooltip.Content>
+                  </Tooltip.Portal>
+                </Tooltip.Root>
+              )}
+
+              <h2 className={styles.panelTitle}>
+                {selectedMission ? selectedMission.name : 'Missions'}
+              </h2>
+
+              {!selectedMission && (
+                <span className={styles.countBadge}>{missions.length}</span>
+              )}
+            </div>
+
+            <div className={styles.headerActions}>
+              {!selectedMission && (
+                <Tooltip.Root>
+                  <Tooltip.Trigger asChild>
+                    <button
+                      type="button"
+                      className={`${styles.iconButton} ${styles.accentIconButton}`}
+                      onClick={() => dispatch(createMission())}
+                      aria-label="Create mission"
+                    >
+                      <Plus size={15} aria-hidden="true" />
+                    </button>
+                  </Tooltip.Trigger>
+                  <Tooltip.Portal>
+                    <Tooltip.Content className="radix-tooltip" sideOffset={6}>
+                      New mission
+                    </Tooltip.Content>
+                  </Tooltip.Portal>
+                </Tooltip.Root>
+              )}
+
+              <Tooltip.Root>
+                <Tooltip.Trigger asChild>
+                  <button
+                    type="button"
+                    className={styles.iconButton}
+                    onClick={() => dispatch(togglePlannerCollapsed())}
+                    aria-label="Collapse mission planner"
+                  >
+                    <PanelLeftClose size={15} aria-hidden="true" />
+                  </button>
+                </Tooltip.Trigger>
+                <Tooltip.Portal>
+                  <Tooltip.Content className="radix-tooltip" sideOffset={6}>
+                    Collapse panel
+                  </Tooltip.Content>
+                </Tooltip.Portal>
+              </Tooltip.Root>
+            </div>
+          </>
+        ) : (
+          <>
+            <span className={styles.collapsedMobileTitle}>
+              {selectedMission ? selectedMission.name : `Missions (${missions.length})`}
+            </span>
+            <div className={styles.collapsedHeaderButtons}>
+              <Tooltip.Root>
+                <Tooltip.Trigger asChild>
+                  <button
+                    type="button"
+                    className={styles.iconButton}
+                    onClick={() => dispatch(togglePlannerCollapsed())}
+                    aria-label="Expand mission planner"
+                  >
+                    <PanelLeftOpen size={15} aria-hidden="true" />
+                  </button>
+                </Tooltip.Trigger>
+                <Tooltip.Portal>
+                  <Tooltip.Content className="radix-tooltip" side="right" sideOffset={8}>
+                    Expand panel
+                  </Tooltip.Content>
+                </Tooltip.Portal>
+              </Tooltip.Root>
+
+              <Tooltip.Root>
+                <Tooltip.Trigger asChild>
+                  <button
+                    type="button"
+                    className={`${styles.iconButton} ${styles.accentIconButton}`}
+                    onClick={() => {
+                      dispatch(createMission());
+                      dispatch(togglePlannerCollapsed());
+                    }}
+                    aria-label="Create mission"
+                  >
+                    <Plus size={15} aria-hidden="true" />
+                  </button>
+                </Tooltip.Trigger>
+                <Tooltip.Portal>
+                  <Tooltip.Content className="radix-tooltip" side="right" sideOffset={8}>
+                    New mission
+                  </Tooltip.Content>
+                </Tooltip.Portal>
+              </Tooltip.Root>
+            </div>
+          </>
+        )}
+      </div>
+
+      <Separator.Root className={styles.separator} />
+
+      <ScrollArea.Root className={styles.scrollRoot}>
+        <ScrollArea.Viewport className={styles.scrollViewport}>
+          {isCollapsed ? (
+            <div className={styles.railList}>
+              {missions.map((mission, index) => (
+                <Tooltip.Root key={mission.id}>
+                  <Tooltip.Trigger asChild>
+                    <button
+                      type="button"
+                      className={`${styles.railMissionButton} ${
+                        mission.id === selectedMissionId ? styles.railMissionActive : ''
+                      }`}
+                      onClick={() => {
+                        dispatch(selectMission(mission.id));
+                        dispatch(togglePlannerCollapsed());
+                      }}
+                      aria-label={mission.name}
+                    >
+                      {index + 1}
+                    </button>
+                  </Tooltip.Trigger>
+                  <Tooltip.Portal>
+                    <Tooltip.Content className="radix-tooltip" side="right" sideOffset={8}>
+                      {mission.name}
+                    </Tooltip.Content>
+                  </Tooltip.Portal>
+                </Tooltip.Root>
+              ))}
+            </div>
+          ) : selectedMission ? (
+            <div className={styles.emptyState}>
+              <span className={styles.emptyIcon} aria-hidden="true">
+                <MapPin size={18} />
+              </span>
+              <h3 className={styles.emptyTitle}>No waypoints yet</h3>
+              <p className={styles.emptyDescription}>
+                Waypoint placement and route editing on the map will be wired up next.
+              </p>
+            </div>
+          ) : missions.length === 0 ? (
+            <div className={styles.emptyState}>
+              <span className={styles.emptyIcon} aria-hidden="true">
+                <Route size={18} />
+              </span>
+              <h3 className={styles.emptyTitle}>No missions yet</h3>
+              <p className={styles.emptyDescription}>
+                Create a mission to begin planning waypoints on the map.
+              </p>
+              <button
+                type="button"
+                className={styles.primaryButton}
+                onClick={() => dispatch(createMission())}
+              >
+                <Plus size={14} aria-hidden="true" />
+                <span>New Mission</span>
+              </button>
+            </div>
+          ) : (
+            <ul className={styles.list}>
+              {missions.map((mission) => (
+                <li key={mission.id}>
+                  <button
+                    type="button"
+                    className={styles.rowButton}
+                    onClick={() => dispatch(selectMission(mission.id))}
+                  >
+                    <span className={styles.rowMarker} aria-hidden="true" />
+                    <span className={styles.rowContent}>
+                      <span className={styles.rowTitle}>{mission.name}</span>
+                      <span className={styles.rowMeta}>
+                        {mission.waypoints.length}{' '}
+                        {mission.waypoints.length === 1 ? 'waypoint' : 'waypoints'}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </ScrollArea.Viewport>
+
+        <ScrollArea.Scrollbar className={styles.scrollbar} orientation="vertical">
+          <ScrollArea.Thumb className={styles.scrollThumb} />
+        </ScrollArea.Scrollbar>
+      </ScrollArea.Root>
+    </aside>
+  );
+}
