@@ -1,10 +1,11 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import {
   ArrowLeft,
   MapPin,
   MapPinPlus,
   PanelLeftClose,
   PanelLeftOpen,
+  Pencil,
   Plus,
   Route,
 } from 'lucide-react';
@@ -12,17 +13,43 @@ import { ScrollArea, Separator, Tooltip } from 'radix-ui';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import {
   createMission,
+  isMissionDirty,
   removeMission,
   removeWaypoint,
+  renameMission,
+  renameWaypoint,
   reorderMission,
   reorderWaypoint,
   selectMission,
   selectWaypoint,
+  setMissionColor,
 } from '../../store/slices/missionsSlice';
-import { toggleAddingWaypoint, togglePlannerCollapsed } from '../../store/slices/uiSlice';
-import type { Mission } from '../../types/mission';
-import { PlannerList } from './PlannerList';
+import {
+  cycleMobileSheetHeight,
+  setHoveredWaypoint,
+  setMobileSheetHeight,
+  showToast,
+  toggleAddingWaypoint,
+  togglePlannerCollapsed,
+} from '../../store/slices/uiSlice';
+import {
+  DEFAULT_MISSION_COLOR,
+  type Mission,
+  type MobileSheetHeight,
+} from '../../types/mission';
+import { calculateRouteDistanceKm, formatDistance, formatSavedTime } from '../../utils/geo';
+import { PlannerList, RouteColorPicker } from './PlannerList';
 import styles from './MissionPlanner.module.css';
+
+const SHEET_STATE_LABELS: Record<MobileSheetHeight, string> = {
+  collapsed: 'collapsed',
+  half: 'half open',
+  full: 'fully open',
+};
+
+const SHEET_COLLAPSED_HEIGHT_PX = 54;
+const SHEET_DRAG_THRESHOLD_PX = 6;
+const SHEET_SNAP_DELTA_PX = 40;
 
 function PlannerScrollArea({ children }: { children: ReactNode }) {
   return (
@@ -59,10 +86,14 @@ function Tip({
 export function MissionPlanner() {
   const dispatch = useAppDispatch();
   const missions = useAppSelector((state) => state.missions.items);
+  const savedItems = useAppSelector((state) => state.missions.savedItems);
   const selectedMissionId = useAppSelector((state) => state.missions.selectedMissionId);
   const selectedWaypointId = useAppSelector((state) => state.missions.selectedWaypointId);
   const isCollapsed = useAppSelector((state) => state.ui.isPlannerCollapsed);
   const isAddingWaypoint = useAppSelector((state) => state.ui.isAddingWaypoint);
+  const hoveredWaypointId = useAppSelector((state) => state.ui.hoveredWaypointId);
+  const distanceUnit = useAppSelector((state) => state.ui.distanceUnit);
+  const mobileSheetHeight = useAppSelector((state) => state.ui.mobileSheetHeight);
 
   const selectedMission = missions.find((mission) => mission.id === selectedMissionId) ?? null;
 
@@ -72,8 +103,190 @@ export function MissionPlanner() {
     setLastMission(selectedMission);
   }
 
+  // Periodically refresh relative saved timestamps ("Saved 1m ago", etc.).
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  // Inline rename state for the active mission title in the detail header bar.
+  const [editingHeaderMissionId, setEditingHeaderMissionId] = useState<string | null>(null);
+  const [headerDraft, setHeaderDraft] = useState('');
+  const headerInputRef = useRef<HTMLInputElement>(null);
+  const headerEditActionRef = useRef<'commit' | 'cancel' | null>(null);
+
+  const isEditingHeader =
+    !isCollapsed && selectedMission !== null && editingHeaderMissionId === selectedMission.id;
+
+  useEffect(() => {
+    if (isEditingHeader && headerInputRef.current) {
+      headerInputRef.current.focus();
+      headerInputRef.current.select();
+    }
+  }, [isEditingHeader]);
+
+  useEffect(() => {
+    setEditingHeaderMissionId(null);
+  }, [selectedMissionId, isCollapsed]);
+
+  const startHeaderEdit = () => {
+    if (!selectedMission) return;
+    headerEditActionRef.current = null;
+    setHeaderDraft(selectedMission.name);
+    setEditingHeaderMissionId(selectedMission.id);
+  };
+
+  const commitHeaderEdit = () => {
+    const trimmed = headerDraft.trim();
+    setEditingHeaderMissionId(null);
+    if (trimmed && selectedMission) {
+      dispatch(renameMission({ missionId: selectedMission.id, name: trimmed }));
+    }
+  };
+
+  const cancelHeaderEdit = () => {
+    headerEditActionRef.current = 'cancel';
+    setEditingHeaderMissionId(null);
+  };
+
+  // Mobile bottom-sheet drag state.
+  const panelRef = useRef<HTMLElement>(null);
+  const sheetDragRef = useRef<{
+    pointerId: number;
+    startY: number;
+    startHeight: number;
+    moved: boolean;
+  } | null>(null);
+  const suppressSheetClickRef = useRef(false);
+  const [dragHeightPx, setDragHeightPx] = useState<number | null>(null);
+
+  const handleSheetPointerDown = (e: PointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const panelEl = panelRef.current;
+    if (!panelEl) return;
+
+    sheetDragRef.current = {
+      pointerId: e.pointerId,
+      startY: e.clientY,
+      startHeight: panelEl.getBoundingClientRect().height,
+      moved: false,
+    };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handleSheetPointerMove = (e: PointerEvent<HTMLButtonElement>) => {
+    const drag = sheetDragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+
+    const deltaY = drag.startY - e.clientY;
+    if (!drag.moved && Math.abs(deltaY) < SHEET_DRAG_THRESHOLD_PX) return;
+
+    drag.moved = true;
+    const parentHeight = panelRef.current?.parentElement?.clientHeight ?? window.innerHeight;
+    const maxHeight = Math.max(SHEET_COLLAPSED_HEIGHT_PX, parentHeight - 20);
+    const nextHeight = Math.max(
+      SHEET_COLLAPSED_HEIGHT_PX,
+      Math.min(maxHeight, drag.startHeight + deltaY),
+    );
+    setDragHeightPx(nextHeight);
+  };
+
+  const finishSheetDrag = (e: PointerEvent<HTMLButtonElement>, cancelled: boolean) => {
+    const drag = sheetDragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+
+    sheetDragRef.current = null;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    setDragHeightPx(null);
+
+    if (!drag.moved) return;
+
+    suppressSheetClickRef.current = true;
+    if (cancelled) return;
+
+    const deltaY = drag.startY - e.clientY;
+    const parentHeight = panelRef.current?.parentElement?.clientHeight ?? window.innerHeight;
+    const fullHeight = Math.max(SHEET_COLLAPSED_HEIGHT_PX + 120, parentHeight - 20);
+    const halfHeight = Math.min(fullHeight - 40, Math.round(window.innerHeight * 0.44));
+    const finalHeight = Math.max(
+      SHEET_COLLAPSED_HEIGHT_PX,
+      Math.min(fullHeight, drag.startHeight + deltaY),
+    );
+
+    let nextSheet: MobileSheetHeight;
+    if (deltaY >= SHEET_SNAP_DELTA_PX) {
+      if (finalHeight >= (halfHeight + fullHeight) / 2 || mobileSheetHeight === 'half') {
+        nextSheet = 'full';
+      } else {
+        nextSheet = 'half';
+      }
+    } else if (deltaY <= -SHEET_SNAP_DELTA_PX) {
+      if (finalHeight <= (SHEET_COLLAPSED_HEIGHT_PX + halfHeight) / 2 || mobileSheetHeight === 'half') {
+        nextSheet = 'collapsed';
+      } else {
+        nextSheet = 'half';
+      }
+    } else {
+      const candidates: Array<{ height: MobileSheetHeight; px: number }> = [
+        { height: 'collapsed', px: SHEET_COLLAPSED_HEIGHT_PX },
+        { height: 'half', px: halfHeight },
+        { height: 'full', px: fullHeight },
+      ];
+      nextSheet = candidates.reduce((best, current) =>
+        Math.abs(current.px - finalHeight) < Math.abs(best.px - finalHeight) ? current : best,
+      ).height;
+    }
+
+    dispatch(setMobileSheetHeight(nextSheet));
+  };
+
+  const handleSheetClick = () => {
+    if (suppressSheetClickRef.current) {
+      suppressSheetClickRef.current = false;
+      return;
+    }
+    dispatch(cycleMobileSheetHeight());
+  };
+
   const isMissionView = selectedMission !== null;
   const activeDetailMission = selectedMission ?? lastMission;
+
+  const handleRemoveMission = (id: string) => {
+    const index = missions.findIndex((mission) => mission.id === id);
+    if (index === -1) return;
+    const mission = missions[index];
+    dispatch(removeMission(id));
+    dispatch(
+      showToast({
+        message: `Deleted "${mission.name}"`,
+        undo: { type: 'restoreMission', mission, index },
+      }),
+    );
+  };
+
+  const handleRemoveWaypoint = (waypointId: string) => {
+    if (!selectedMission) return;
+    const index = selectedMission.waypoints.findIndex((wp) => wp.id === waypointId);
+    if (index === -1) return;
+    const waypoint = selectedMission.waypoints[index];
+    dispatch(removeWaypoint({ missionId: selectedMission.id, waypointId }));
+    dispatch(
+      showToast({
+        message: `Removed "${waypoint.name}"`,
+        undo: {
+          type: 'restoreWaypoint',
+          missionId: selectedMission.id,
+          waypoint,
+          index,
+        },
+      }),
+    );
+  };
 
   const renderNewMissionButton = (side: 'bottom' | 'right') => (
     <Tip label="New mission" side={side}>
@@ -107,23 +320,57 @@ export function MissionPlanner() {
     </Tip>
   );
 
-  const missionItems = missions.map((mission) => ({
-    id: mission.id,
-    title: mission.name,
-    meta: `${mission.waypoints.length} ${mission.waypoints.length === 1 ? 'waypoint' : 'waypoints'}`,
-  }));
+  const missionItems = missions.map((mission) => {
+    const dirty = isMissionDirty(mission, savedItems);
+    const savedLabel = !mission.savedAt
+      ? 'Unsaved'
+      : dirty
+        ? 'Modified'
+        : formatSavedTime(mission.savedAt, nowMs);
+    const routeLabel =
+      mission.waypoints.length >= 2
+        ? formatDistance(calculateRouteDistanceKm(mission.waypoints), distanceUnit)
+        : `${mission.waypoints.length} ${mission.waypoints.length === 1 ? 'wp' : 'wps'}`;
+
+    return {
+      id: mission.id,
+      title: mission.name,
+      meta: `${routeLabel} · ${savedLabel}`,
+      color: mission.color,
+    };
+  });
+
+  const activeMissionColor = activeDetailMission?.color ?? DEFAULT_MISSION_COLOR;
 
   const waypointItems = (activeDetailMission?.waypoints ?? []).map((wp) => ({
     id: wp.id,
     title: wp.name,
     meta: `${wp.coordinates.lat.toFixed(3)}, ${wp.coordinates.lng.toFixed(3)}`,
+    color: activeMissionColor,
   }));
 
   return (
     <aside
+      ref={panelRef}
       className={`${styles.panel} ${isCollapsed ? styles.panelCollapsed : ''}`}
+      data-mobile-sheet={mobileSheetHeight}
+      data-sheet-dragging={dragHeightPx !== null || undefined}
+      style={dragHeightPx !== null ? { height: `${dragHeightPx}px` } : undefined}
       aria-label="Mission planner"
     >
+      <button
+        type="button"
+        className={styles.sheetHandle}
+        onPointerDown={handleSheetPointerDown}
+        onPointerMove={handleSheetPointerMove}
+        onPointerUp={(e) => finishSheetDrag(e, false)}
+        onPointerCancel={(e) => finishSheetDrag(e, true)}
+        onClick={handleSheetClick}
+        aria-label={`Resize planner sheet (${SHEET_STATE_LABELS[mobileSheetHeight]})`}
+      >
+        <span className={styles.sheetHandleBar} aria-hidden="true" />
+      </button>
+
       <div className={styles.panelHeader}>
         {!isCollapsed ? (
           <>
@@ -158,7 +405,66 @@ export function MissionPlanner() {
                     </button>
                   </Tip>
 
-                  <h2 className={styles.panelTitle}>{activeDetailMission?.name ?? ''}</h2>
+                  {selectedMission && (
+                    <RouteColorPicker
+                      color={selectedMission.color ?? DEFAULT_MISSION_COLOR}
+                      label={selectedMission.name}
+                      side="bottom"
+                      onChange={(color) =>
+                        dispatch(setMissionColor({ missionId: selectedMission.id, color }))
+                      }
+                    />
+                  )}
+
+                  {isEditingHeader ? (
+                    <input
+                      ref={headerInputRef}
+                      type="text"
+                      className={styles.headerRenameInput}
+                      value={headerDraft}
+                      aria-label="Rename mission"
+                      onChange={(e) => setHeaderDraft(e.target.value)}
+                      onBlur={() => {
+                        if (headerEditActionRef.current !== null) return;
+                        headerEditActionRef.current = 'commit';
+                        commitHeaderEdit();
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          headerEditActionRef.current = 'commit';
+                          commitHeaderEdit();
+                        } else if (e.key === 'Escape') {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          e.nativeEvent.stopPropagation();
+                          cancelHeaderEdit();
+                        }
+                      }}
+                    />
+                  ) : (
+                    <div className={styles.headerTitleGroup}>
+                      <h2
+                        className={styles.panelTitle}
+                        onDoubleClick={startHeaderEdit}
+                        title={activeDetailMission?.name ?? ''}
+                      >
+                        {activeDetailMission?.name ?? ''}
+                      </h2>
+                      {selectedMission && (
+                        <button
+                          type="button"
+                          className={styles.headerRenameButton}
+                          onClick={startHeaderEdit}
+                          aria-label={`Rename ${selectedMission.name}`}
+                          title="Rename mission"
+                        >
+                          <Pencil size={12} aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {renderAddWaypointButton('bottom')}
@@ -252,10 +558,14 @@ export function MissionPlanner() {
                 <PlannerList
                   items={missionItems}
                   onSelect={(id) => dispatch(selectMission(id))}
+                  onRename={(missionId, name) => dispatch(renameMission({ missionId, name }))}
+                  onColorChange={(missionId, color) =>
+                    dispatch(setMissionColor({ missionId, color }))
+                  }
                   onReorder={(fromIndex, toIndex) =>
                     dispatch(reorderMission({ fromIndex, toIndex }))
                   }
-                  onRemove={(id) => dispatch(removeMission(id))}
+                  onRemove={handleRemoveMission}
                 />
               )}
             </PlannerScrollArea>
@@ -293,9 +603,17 @@ export function MissionPlanner() {
                     key={activeDetailMission.id}
                     items={waypointItems}
                     selectedId={selectedWaypointId}
+                    hoveredId={hoveredWaypointId}
+                    showConnectors
                     onSelect={(id) =>
                       dispatch(selectWaypoint(id === selectedWaypointId ? null : id))
                     }
+                    onHoverChange={(id) => dispatch(setHoveredWaypoint(id))}
+                    onRename={(waypointId, name) => {
+                      if (selectedMission) {
+                        dispatch(renameWaypoint({ missionId: selectedMission.id, waypointId, name }));
+                      }
+                    }}
                     onReorder={(fromIndex, toIndex) => {
                       if (selectedMission) {
                         dispatch(
@@ -303,11 +621,7 @@ export function MissionPlanner() {
                         );
                       }
                     }}
-                    onRemove={(id) => {
-                      if (selectedMission) {
-                        dispatch(removeWaypoint({ missionId: selectedMission.id, waypointId: id }));
-                      }
-                    }}
+                    onRemove={handleRemoveWaypoint}
                   />
                 ))}
             </PlannerScrollArea>

@@ -85,6 +85,13 @@
   --status-unsaved-text: #ffca16;
   --status-unsaved-dot: #ffb224;
 
+  --status-danger-bg: rgba(255, 99, 105, 0.1);
+  --status-danger-bg-hover: rgba(255, 99, 105, 0.18);
+  --status-danger-border: rgba(255, 99, 105, 0.35);
+  --status-danger-border-hover: rgba(255, 99, 105, 0.55);
+  --status-danger-text: #ff9592;
+  --status-danger-text-hover: #ffd1d9;
+
   /* Geometry & Layout Tokens
    * --radius-default (4px) and --map-padding (10px) match Mapbox GL JS control defaults.
    */
@@ -94,8 +101,9 @@
   --header-height: 52px;
   --planner-width: 320px;
   --planner-collapsed-width: 52px;
-  --planner-mobile-height: 44vh;
-  --planner-mobile-collapsed-height: 48px;
+  --planner-mobile-collapsed-height: 54px;
+  --planner-mobile-half-height: 44vh;
+  --planner-mobile-full-height: calc(100% - var(--map-padding) * 2);
   --planner-transition-duration: 160ms;
 
   /* Elevation */
