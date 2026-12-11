@@ -35,6 +35,5 @@ A web map app for building and editing mission routes.
 - Mission JSON import and export
 - Map search for jumping to specific locations
 - Spent some time trying a design with no header and moving the save and settings components into the widget, but became too cramed on mobile and even desktop a bit. Header also feels like it would be necessary if app got built out further (other pages, sign in info, etc.)
-- As time spent went on, I didn't review my PRs as closely and there is definitely "slop" to clean up. Prioritized UI/UX polish in this case
 - Resizable points/lines. Right now its one size and looks good, but could see users wanting to increase the size
 - Custom cartography basemap would be cool, itching to use MapBox Studio
