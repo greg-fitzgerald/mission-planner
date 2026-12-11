@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FocusEvent } from 'react';
-import { Undo2, X } from 'lucide-react';
+import { Close, Undo } from '@carbon/icons-react';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { restoreMission, restoreWaypoint } from '../../store/slices/missionsSlice';
 import { dismissToast } from '../../store/slices/uiSlice';
@@ -88,7 +88,7 @@ export function UndoToast() {
               className={styles.undoButton}
               onClick={handleUndo}
             >
-              <Undo2 size={13} aria-hidden="true" />
+              <Undo size={14} aria-hidden="true" />
               <span>Undo</span>
             </button>
           )}
@@ -99,7 +99,7 @@ export function UndoToast() {
             aria-label="Dismiss notification"
             onClick={() => dispatch(dismissToast(toast.id))}
           >
-            <X size={14} aria-hidden="true" />
+            <Close size={16} aria-hidden="true" />
           </button>
         </div>
       </div>

@@ -1,14 +1,21 @@
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+  type ReactNode,
+} from 'react';
+import {
+  AddLarge,
   ArrowLeft,
-  MapPin,
-  MapPinPlus,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Pencil,
-  Plus,
-  Route,
-} from 'lucide-react';
+  CenterCircle,
+  Edit,
+  FlowData,
+  MapIdentify,
+  SidePanelClose,
+  SidePanelOpen,
+} from '@carbon/icons-react';
 import { ScrollArea, Separator, Tooltip } from 'radix-ui';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import {
@@ -288,37 +295,34 @@ export function MissionPlanner() {
     );
   };
 
-  const renderNewMissionButton = (side: 'bottom' | 'right') => (
-    <Tip label="New mission" side={side}>
-      <button
-        type="button"
-        className={`${styles.iconButton} ${styles.accentIconButton}`}
-        onClick={() => {
-          dispatch(createMission());
-          if (isCollapsed) dispatch(togglePlannerCollapsed());
-        }}
-        aria-label="Create mission"
-      >
-        <Plus size={15} aria-hidden="true" />
-      </button>
-    </Tip>
-  );
-
-  const renderAddWaypointButton = (side: 'bottom' | 'right') => (
-    <Tip label={isAddingWaypoint ? 'Done adding waypoints (Esc)' : 'Add waypoint'} side={side}>
-      <button
-        type="button"
-        className={`${styles.iconButton} ${
-          isAddingWaypoint ? styles.activeIconButton : styles.accentIconButton
-        }`}
-        onClick={() => dispatch(toggleAddingWaypoint())}
-        aria-label={isAddingWaypoint ? 'Stop adding waypoints' : 'Add waypoint'}
-        aria-pressed={isAddingWaypoint}
-      >
-        <MapPinPlus size={15} aria-hidden="true" />
-      </button>
-    </Tip>
-  );
+  const renderCollapsedAddButton = () =>
+    selectedMission ? (
+      <Tip label={isAddingWaypoint ? 'Done adding waypoints (Esc)' : 'Add waypoint'} side="right">
+        <button
+          type="button"
+          className={`${styles.railAddButton} ${isAddingWaypoint ? styles.activeIconButton : ''}`}
+          onClick={() => dispatch(toggleAddingWaypoint())}
+          aria-label={isAddingWaypoint ? 'Stop adding waypoints' : 'Add waypoint'}
+          aria-pressed={isAddingWaypoint}
+        >
+          <MapIdentify size={15} aria-hidden="true" />
+        </button>
+      </Tip>
+    ) : (
+      <Tip label="Add mission" side="right">
+        <button
+          type="button"
+          className={styles.railAddButton}
+          onClick={() => {
+            dispatch(createMission());
+            if (isCollapsed) dispatch(togglePlannerCollapsed());
+          }}
+          aria-label="Add mission"
+        >
+          <AddLarge size={15} aria-hidden="true" />
+        </button>
+      </Tip>
+    );
 
   const missionItems = missions.map((mission) => {
     const dirty = isMissionDirty(mission, savedItems);
@@ -327,10 +331,7 @@ export function MissionPlanner() {
       : dirty
         ? 'Modified'
         : formatSavedTime(mission.savedAt, nowMs);
-    const routeLabel =
-      mission.waypoints.length >= 2
-        ? formatDistance(calculateRouteDistanceKm(mission.waypoints), distanceUnit)
-        : `${mission.waypoints.length} ${mission.waypoints.length === 1 ? 'wp' : 'wps'}`;
+    const routeLabel = formatDistance(calculateRouteDistanceKm(mission.waypoints), distanceUnit);
 
     return {
       id: mission.id,
@@ -341,6 +342,9 @@ export function MissionPlanner() {
   });
 
   const activeMissionColor = activeDetailMission?.color ?? DEFAULT_MISSION_COLOR;
+  const activeMissionDistance = activeDetailMission
+    ? formatDistance(calculateRouteDistanceKm(activeDetailMission.waypoints), distanceUnit)
+    : null;
 
   const waypointItems = (activeDetailMission?.waypoints ?? []).map((wp) => ({
     id: wp.id,
@@ -384,8 +388,6 @@ export function MissionPlanner() {
                   <h2 className={styles.panelTitle}>Missions</h2>
                   <span className={styles.countBadge}>{missions.length}</span>
                 </div>
-
-                {renderNewMissionButton('bottom')}
               </div>
 
               <div
@@ -401,7 +403,7 @@ export function MissionPlanner() {
                       onClick={() => dispatch(selectMission(null))}
                       aria-label="Back to missions"
                     >
-                      <ArrowLeft size={15} aria-hidden="true" />
+                      <ArrowLeft size={16} aria-hidden="true" />
                     </button>
                   </Tip>
 
@@ -460,14 +462,21 @@ export function MissionPlanner() {
                           aria-label={`Rename ${selectedMission.name}`}
                           title="Rename mission"
                         >
-                          <Pencil size={12} aria-hidden="true" />
+                          <Edit size={13} aria-hidden="true" />
                         </button>
                       )}
                     </div>
                   )}
                 </div>
 
-                {renderAddWaypointButton('bottom')}
+                {!isEditingHeader && activeMissionDistance && (
+                  <span
+                    className={styles.distanceBadge}
+                    title={`Total route distance: ${activeMissionDistance}`}
+                  >
+                    {activeMissionDistance}
+                  </span>
+                )}
               </div>
             </div>
 
@@ -478,7 +487,7 @@ export function MissionPlanner() {
                 onClick={() => dispatch(togglePlannerCollapsed())}
                 aria-label="Collapse mission planner"
               >
-                <PanelLeftClose size={15} aria-hidden="true" />
+                <SidePanelClose size={16} aria-hidden="true" />
               </button>
             </Tip>
           </>
@@ -495,10 +504,9 @@ export function MissionPlanner() {
                   onClick={() => dispatch(togglePlannerCollapsed())}
                   aria-label="Expand mission planner"
                 >
-                  <PanelLeftOpen size={15} aria-hidden="true" />
+                  <SidePanelOpen size={16} aria-hidden="true" />
                 </button>
               </Tip>
-              {selectedMission ? renderAddWaypointButton('right') : renderNewMissionButton('right')}
             </div>
           </>
         )}
@@ -509,23 +517,84 @@ export function MissionPlanner() {
       {isCollapsed ? (
         <PlannerScrollArea>
           <div className={styles.railList}>
-            {missions.map((mission, index) => (
-              <Tip key={mission.id} label={mission.name} side="right">
-                <button
-                  type="button"
-                  className={`${styles.railMissionButton} ${
-                    mission.id === selectedMissionId ? styles.railMissionActive : ''
-                  }`}
-                  onClick={() => {
-                    dispatch(selectMission(mission.id));
-                    dispatch(togglePlannerCollapsed());
-                  }}
-                  aria-label={mission.name}
-                >
-                  {index + 1}
-                </button>
-              </Tip>
-            ))}
+            {selectedMission ? (
+              <>
+                <Tip label="All missions" side="right">
+                  <button
+                    type="button"
+                    className={styles.iconButton}
+                    onClick={() => {
+                      dispatch(setHoveredWaypoint(null));
+                      dispatch(selectMission(null));
+                    }}
+                    aria-label="Back to missions"
+                  >
+                    <ArrowLeft size={16} aria-hidden="true" />
+                  </button>
+                </Tip>
+                {selectedMission.waypoints.length > 0 && (
+                  <ul
+                    className={styles.railWaypointList}
+                    aria-label={`${selectedMission.name} waypoints`}
+                    onMouseLeave={() => dispatch(setHoveredWaypoint(null))}
+                  >
+                    {selectedMission.waypoints.map((wp, index) => {
+                      const isSelected = wp.id === selectedWaypointId;
+                      const isHovered = wp.id === hoveredWaypointId;
+                      const coordsLabel = `${wp.coordinates.lat.toFixed(3)}, ${wp.coordinates.lng.toFixed(3)}`;
+                      return (
+                        <li key={wp.id} className={styles.railWaypointItem}>
+                          <Tip label={`${wp.name} · ${coordsLabel}`} side="right">
+                            <button
+                              type="button"
+                              className={styles.railWaypointButton}
+                              data-selected={isSelected || undefined}
+                              data-hovered={isHovered || undefined}
+                              style={
+                                {
+                                  '--marker-color':
+                                    selectedMission.color ?? DEFAULT_MISSION_COLOR,
+                                } as CSSProperties
+                              }
+                              onMouseEnter={() => dispatch(setHoveredWaypoint(wp.id))}
+                              onMouseLeave={() => {
+                                if (hoveredWaypointId === wp.id) {
+                                  dispatch(setHoveredWaypoint(null));
+                                }
+                              }}
+                              onClick={() =>
+                                dispatch(selectWaypoint(isSelected ? null : wp.id))
+                              }
+                              aria-label={`${wp.name} (${coordsLabel})`}
+                              aria-pressed={isSelected}
+                            >
+                              {index + 1}
+                            </button>
+                          </Tip>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </>
+            ) : (
+              missions.map((mission, index) => (
+                <Tip key={mission.id} label={mission.name} side="right">
+                  <button
+                    type="button"
+                    className={styles.railMissionButton}
+                    onClick={() => {
+                      dispatch(selectMission(mission.id));
+                      dispatch(togglePlannerCollapsed());
+                    }}
+                    aria-label={mission.name}
+                  >
+                    {index + 1}
+                  </button>
+                </Tip>
+              ))
+            )}
+            {renderCollapsedAddButton()}
           </div>
         </PlannerScrollArea>
       ) : (
@@ -539,7 +608,7 @@ export function MissionPlanner() {
               {missionItems.length === 0 ? (
                 <div className={styles.emptyState}>
                   <span className={styles.emptyIcon} aria-hidden="true">
-                    <Route size={18} />
+                    <FlowData size={20} />
                   </span>
                   <h3 className={styles.emptyTitle}>No missions yet</h3>
                   <p className={styles.emptyDescription}>
@@ -550,23 +619,33 @@ export function MissionPlanner() {
                     className={styles.primaryButton}
                     onClick={() => dispatch(createMission())}
                   >
-                    <Plus size={14} aria-hidden="true" />
-                    <span>New Mission</span>
+                    <AddLarge size={14} aria-hidden="true" />
+                    <span>Add mission</span>
                   </button>
                 </div>
               ) : (
-                <PlannerList
-                  items={missionItems}
-                  onSelect={(id) => dispatch(selectMission(id))}
-                  onRename={(missionId, name) => dispatch(renameMission({ missionId, name }))}
-                  onColorChange={(missionId, color) =>
-                    dispatch(setMissionColor({ missionId, color }))
-                  }
-                  onReorder={(fromIndex, toIndex) =>
-                    dispatch(reorderMission({ fromIndex, toIndex }))
-                  }
-                  onRemove={handleRemoveMission}
-                />
+                <div className={styles.listSection}>
+                  <PlannerList
+                    items={missionItems}
+                    onSelect={(id) => dispatch(selectMission(id))}
+                    onRename={(missionId, name) => dispatch(renameMission({ missionId, name }))}
+                    onColorChange={(missionId, color) =>
+                      dispatch(setMissionColor({ missionId, color }))
+                    }
+                    onReorder={(fromIndex, toIndex) =>
+                      dispatch(reorderMission({ fromIndex, toIndex }))
+                    }
+                    onRemove={handleRemoveMission}
+                  />
+                  <button
+                    type="button"
+                    className={styles.listAddButton}
+                    onClick={() => dispatch(createMission())}
+                  >
+                    <AddLarge size={14} aria-hidden="true" />
+                    <span>Add mission</span>
+                  </button>
+                </div>
               )}
             </PlannerScrollArea>
           </div>
@@ -581,7 +660,7 @@ export function MissionPlanner() {
                 (waypointItems.length === 0 ? (
                   <div className={styles.emptyState}>
                     <span className={styles.emptyIcon} aria-hidden="true">
-                      <MapPin size={18} />
+                      <CenterCircle size={20} />
                     </span>
                     <h3 className={styles.emptyTitle}>No waypoints yet</h3>
                     <p className={styles.emptyDescription}>
@@ -594,35 +673,49 @@ export function MissionPlanner() {
                       className={styles.primaryButton}
                       onClick={() => dispatch(toggleAddingWaypoint())}
                     >
-                      <MapPinPlus size={14} aria-hidden="true" />
-                      <span>{isAddingWaypoint ? 'Done Adding' : 'Add Waypoint'}</span>
+                      <MapIdentify size={14} aria-hidden="true" />
+                      <span>{isAddingWaypoint ? 'Done adding' : 'Add waypoint'}</span>
                     </button>
                   </div>
                 ) : (
-                  <PlannerList
-                    key={activeDetailMission.id}
-                    items={waypointItems}
-                    selectedId={selectedWaypointId}
-                    hoveredId={hoveredWaypointId}
-                    showConnectors
-                    onSelect={(id) =>
-                      dispatch(selectWaypoint(id === selectedWaypointId ? null : id))
-                    }
-                    onHoverChange={(id) => dispatch(setHoveredWaypoint(id))}
-                    onRename={(waypointId, name) => {
-                      if (selectedMission) {
-                        dispatch(renameWaypoint({ missionId: selectedMission.id, waypointId, name }));
+                  <div className={styles.listSection}>
+                    <PlannerList
+                      key={activeDetailMission.id}
+                      items={waypointItems}
+                      selectedId={selectedWaypointId}
+                      hoveredId={hoveredWaypointId}
+                      showConnectors
+                      onSelect={(id) =>
+                        dispatch(selectWaypoint(id === selectedWaypointId ? null : id))
                       }
-                    }}
-                    onReorder={(fromIndex, toIndex) => {
-                      if (selectedMission) {
-                        dispatch(
-                          reorderWaypoint({ missionId: selectedMission.id, fromIndex, toIndex }),
-                        );
-                      }
-                    }}
-                    onRemove={handleRemoveWaypoint}
-                  />
+                      onHoverChange={(id) => dispatch(setHoveredWaypoint(id))}
+                      onRename={(waypointId, name) => {
+                        if (selectedMission) {
+                          dispatch(renameWaypoint({ missionId: selectedMission.id, waypointId, name }));
+                        }
+                      }}
+                      onReorder={(fromIndex, toIndex) => {
+                        if (selectedMission) {
+                          dispatch(
+                            reorderWaypoint({ missionId: selectedMission.id, fromIndex, toIndex }),
+                          );
+                        }
+                      }}
+                      onRemove={handleRemoveWaypoint}
+                    />
+                    <button
+                      type="button"
+                      className={`${styles.listAddButton} ${
+                        isAddingWaypoint ? styles.listAddButtonActive : ''
+                      }`}
+                      onClick={() => dispatch(toggleAddingWaypoint())}
+                      aria-pressed={isAddingWaypoint}
+                      title={isAddingWaypoint ? 'Done adding waypoints (Esc)' : 'Add waypoint'}
+                    >
+                      <MapIdentify size={14} aria-hidden="true" />
+                      <span>{isAddingWaypoint ? 'Done adding' : 'Add waypoint'}</span>
+                    </button>
+                  </div>
                 ))}
             </PlannerScrollArea>
           </div>

@@ -14,28 +14,14 @@
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
   min-width: 0;
-}
-
-.brandIcon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--radius-default);
-  background-color: var(--accent-3);
-  border: 1px solid var(--accent-6);
-  color: var(--accent-9);
-  flex-shrink: 0;
 }
 
 .title {
   margin: 0;
   font-size: 15px;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
   color: var(--gray-12);
   white-space: nowrap;
   overflow: hidden;
@@ -139,9 +125,9 @@
 }
 
 .iconButton[data-state='open'] {
-  background-color: var(--accent-3);
-  border-color: var(--accent-7);
-  color: var(--accent-11);
+  background-color: var(--gray-5);
+  border-color: var(--gray-8);
+  color: var(--gray-12);
 }
 
 .popoverContent {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { ChevronDown, ChevronUp, GripVertical, Pencil, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Close, Draggable, Edit } from '@carbon/icons-react';
 import { Popover } from 'radix-ui';
 import { DEFAULT_MISSION_COLOR, MISSION_COLORS } from '../../types/mission';
 import styles from './MissionPlanner.module.css';
@@ -210,7 +210,7 @@ export function PlannerList({
             }}
             onDragEnd={resetDrag}
           >
-            <GripVertical size={13} className={styles.dragHandle} aria-hidden="true" />
+            <Draggable size={14} className={styles.dragHandle} aria-hidden="true" />
 
             <div className={styles.markerSlot}>
               {onColorChange ? (
@@ -283,7 +283,7 @@ export function PlannerList({
                         aria-label={`Rename ${item.title}`}
                         title="Rename"
                       >
-                        <Pencil size={12} aria-hidden="true" />
+                        <Edit size={13} aria-hidden="true" />
                       </button>
                     )}
                   </div>
@@ -300,7 +300,7 @@ export function PlannerList({
                 onClick={() => onReorder(index, index - 1)}
                 aria-label={`Move ${item.title} up`}
               >
-                <ChevronUp size={13} aria-hidden="true" />
+                <ChevronUp size={16} aria-hidden="true" />
               </button>
               <button
                 type="button"
@@ -309,7 +309,7 @@ export function PlannerList({
                 onClick={() => onReorder(index, index + 1)}
                 aria-label={`Move ${item.title} down`}
               >
-                <ChevronDown size={13} aria-hidden="true" />
+                <ChevronDown size={16} aria-hidden="true" />
               </button>
               <button
                 type="button"
@@ -317,7 +317,7 @@ export function PlannerList({
                 onClick={() => onRemove(item.id)}
                 aria-label={`Remove ${item.title}`}
               >
-                <X size={13} aria-hidden="true" />
+                <Close size={16} aria-hidden="true" />
               </button>
             </div>
           </li>

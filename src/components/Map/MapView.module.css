@@ -115,13 +115,14 @@
   align-items: center;
   gap: 8px;
   margin-bottom: 8px;
-  color: var(--accent-11);
+  color: var(--gray-11);
 }
 
 .fallbackTitle {
   margin: 0;
   font-size: 14px;
   font-weight: 600;
+  text-wrap: balance;
   color: var(--gray-12);
 }
 
@@ -130,6 +131,7 @@
   font-size: 13px;
   color: var(--gray-11);
   line-height: 1.5;
+  text-wrap: pretty;
 }
 
 .fallbackCode {

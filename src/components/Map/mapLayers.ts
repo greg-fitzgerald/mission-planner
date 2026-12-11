@@ -12,15 +12,48 @@ import {
   type Waypoint,
 } from '../../types/mission';
 
-export const DEFAULT_CENTER: [number, number] = [-123.0, 44.0];
-export const DEFAULT_ZOOM = 9;
+export const DEFAULT_CENTER: [number, number] = [-118.415, 33.958];
+export const DEFAULT_ZOOM = 11;
 
 export const BASEMAP_STYLES = {
+  Satellite: 'mapbox://styles/mapbox/satellite-streets-v12',
   Dark: 'mapbox://styles/mapbox/dark-v11',
   Light: 'mapbox://styles/mapbox/light-v11',
-  Satellite: 'mapbox://styles/mapbox/satellite-streets-v12',
 } as const;
 export type BasemapName = keyof typeof BASEMAP_STYLES;
+
+const SATELLITE_KEPT_LABEL_IDS = new Set([
+  'continent-label',
+  'country-label',
+  'state-label',
+  'settlement-major-label',
+]);
+
+/**
+ * Strips roads, borders, POIs, and minor labels from Mapbox's satellite-streets style,
+ * keeping only the satellite raster imagery and subdued major geographic place labels.
+ */
+export function declutterSatelliteStyle(map: MapboxMap): void {
+  const layers = map.getStyle()?.layers ?? [];
+  for (const layer of layers) {
+    if (layer.type === 'background') {
+      continue;
+    }
+    if (layer.type === 'raster') {
+      map.setPaintProperty(layer.id, 'raster-brightness-max', 0.78);
+      map.setPaintProperty(layer.id, 'raster-saturation', -0.22);
+      map.setPaintProperty(layer.id, 'raster-contrast', 0.08);
+      continue;
+    }
+    if (SATELLITE_KEPT_LABEL_IDS.has(layer.id)) {
+      if (layer.type === 'symbol') {
+        map.setPaintProperty(layer.id, 'text-opacity', 0.78);
+      }
+      continue;
+    }
+    map.setLayoutProperty(layer.id, 'visibility', 'none');
+  }
+}
 
 export const OVERVIEW_SOURCE_ID = 'overview-missions';
 export const OVERVIEW_ROUTE_CASING_LAYER_ID = 'overview-missions-route-casing';
@@ -28,14 +61,18 @@ export const OVERVIEW_ROUTE_LAYER_ID = 'overview-missions-route';
 export const OVERVIEW_POINTS_LAYER_ID = 'overview-missions-points';
 
 export const WAYPOINTS_SOURCE_ID = 'active-mission-waypoints';
+export const ACTIVE_ROUTE_SHADOW_LAYER_ID = 'active-mission-route-shadow';
 export const ACTIVE_ROUTE_CASING_LAYER_ID = 'active-mission-route-casing';
 export const ACTIVE_ROUTE_LAYER_ID = 'active-mission-route';
 export const ACTIVE_ROUTE_GLOW_LAYER_ID = 'active-mission-route-glow';
 export const ACTIVE_ROUTE_FLOW_LAYER_ID = 'active-mission-route-flow';
 export const WAYPOINTS_HALO_LAYER_ID = 'active-mission-points-halo';
+export const WAYPOINTS_CASING_LAYER_ID = 'active-mission-points-casing';
 export const WAYPOINTS_LAYER_ID = 'active-mission-points';
+export const WAYPOINTS_LABEL_LAYER_ID = 'active-mission-points-label';
 
 export const PLACEMENT_PREVIEW_SOURCE_ID = 'placement-preview';
+export const PLACEMENT_PREVIEW_CASING_LAYER_ID = 'placement-preview-casing';
 export const PLACEMENT_PREVIEW_LAYER_ID = 'placement-preview-line';
 
 export const EMPTY_FEATURE_COLLECTION = {
@@ -62,7 +99,7 @@ function parseHexRgb(hex: string): [number, number, number] {
 
 export function getRouteBaseColor(color: string = DEFAULT_MISSION_COLOR): string {
   const [r, g, b] = parseHexRgb(color);
-  const factor = 0.58;
+  const factor = 0.84;
   return `rgb(${Math.round(r * factor)}, ${Math.round(g * factor)}, ${Math.round(b * factor)})`;
 }
 
@@ -225,6 +262,7 @@ export function buildWaypointsGeoJson(
       properties: {
         id: wp.id,
         name: wp.name,
+        label: String(i + 1),
         color: routeColor,
         selected: wp.id === selectedWaypointId,
         hovered: wp.id === hoveredWaypointId,
@@ -282,9 +320,9 @@ export function addMissionLayers(
     filter: ['==', ['geometry-type'], 'LineString'],
     layout: { 'line-cap': 'round', 'line-join': 'round' },
     paint: {
-      'line-color': '#19191b',
-      'line-width': 4,
-      'line-opacity': 0.35,
+      'line-color': '#090b0f',
+      'line-width': 6,
+      'line-opacity': 0.72,
     },
   });
   map.addLayer({
@@ -295,8 +333,8 @@ export function addMissionLayers(
     layout: { 'line-cap': 'round', 'line-join': 'round' },
     paint: {
       'line-color': ['coalesce', ['get', 'color'], DEFAULT_MISSION_COLOR],
-      'line-width': 2.5,
-      'line-opacity': 0.5,
+      'line-width': 3,
+      'line-opacity': 0.78,
     },
   });
   map.addLayer({
@@ -305,12 +343,12 @@ export function addMissionLayers(
     source: OVERVIEW_SOURCE_ID,
     filter: ['==', ['geometry-type'], 'Point'],
     paint: {
-      'circle-radius': 5,
-      'circle-color': '#19191b',
-      'circle-opacity': 0.55,
+      'circle-radius': 5.5,
+      'circle-color': '#090b0f',
+      'circle-opacity': 0.85,
       'circle-stroke-width': 2,
       'circle-stroke-color': ['coalesce', ['get', 'color'], DEFAULT_MISSION_COLOR],
-      'circle-stroke-opacity': 0.55,
+      'circle-stroke-opacity': 0.82,
     },
   });
 
@@ -321,15 +359,28 @@ export function addMissionLayers(
     lineMetrics: true,
   });
   map.addLayer({
+    id: ACTIVE_ROUTE_SHADOW_LAYER_ID,
+    type: 'line',
+    source: WAYPOINTS_SOURCE_ID,
+    filter: ['==', ['geometry-type'], 'LineString'],
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: {
+      'line-color': '#000000',
+      'line-width': 14,
+      'line-blur': 6,
+      'line-opacity': 0.48,
+    },
+  });
+  map.addLayer({
     id: ACTIVE_ROUTE_CASING_LAYER_ID,
     type: 'line',
     source: WAYPOINTS_SOURCE_ID,
     filter: ['==', ['geometry-type'], 'LineString'],
     layout: { 'line-cap': 'round', 'line-join': 'round' },
     paint: {
-      'line-color': '#111113',
-      'line-width': 5,
-      'line-opacity': 0.8,
+      'line-color': '#090b0f',
+      'line-width': 7.5,
+      'line-opacity': 0.94,
     },
   });
   map.addLayer({
@@ -340,8 +391,8 @@ export function addMissionLayers(
     layout: { 'line-cap': 'round', 'line-join': 'round' },
     paint: {
       'line-color': ['coalesce', ['get', 'baseColor'], defaultBaseColor],
-      'line-width': 2.5,
-      'line-opacity': 0.92,
+      'line-width': 3.5,
+      'line-opacity': 0.98,
     },
   });
   map.addLayer({
@@ -351,7 +402,7 @@ export function addMissionLayers(
     filter: ['==', ['geometry-type'], 'LineString'],
     layout: { 'line-cap': 'round', 'line-join': 'round' },
     paint: {
-      'line-width': 11,
+      'line-width': 12,
       'line-blur': 6,
       'line-gradient': staticGradients.glow,
     },
@@ -363,7 +414,7 @@ export function addMissionLayers(
     filter: ['==', ['geometry-type'], 'LineString'],
     layout: { 'line-cap': 'round', 'line-join': 'round' },
     paint: {
-      'line-width': 3.2,
+      'line-width': 3.8,
       'line-gradient': staticGradients.core,
     },
   });
@@ -371,19 +422,31 @@ export function addMissionLayers(
   // 3. Interactive placement preview leader line
   map.addSource(PLACEMENT_PREVIEW_SOURCE_ID, { type: 'geojson', data: initialData.preview });
   map.addLayer({
+    id: PLACEMENT_PREVIEW_CASING_LAYER_ID,
+    type: 'line',
+    source: PLACEMENT_PREVIEW_SOURCE_ID,
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: {
+      'line-color': '#090b0f',
+      'line-width': 5.5,
+      'line-blur': 1,
+      'line-opacity': 0.58,
+    },
+  });
+  map.addLayer({
     id: PLACEMENT_PREVIEW_LAYER_ID,
     type: 'line',
     source: PLACEMENT_PREVIEW_SOURCE_ID,
     layout: { 'line-cap': 'round', 'line-join': 'round' },
     paint: {
       'line-color': ['coalesce', ['get', 'color'], DEFAULT_MISSION_COLOR],
-      'line-width': 2,
-      'line-opacity': 0.78,
-      'line-dasharray': [4, 4],
+      'line-width': 2.5,
+      'line-opacity': 0.92,
+      'line-dasharray': [4, 3],
     },
   });
 
-  // 4. Active mission waypoint halos + markers (topmost)
+  // 4. Active mission waypoint halos, dark casings, markers & sequence labels (topmost)
   map.addLayer({
     id: WAYPOINTS_HALO_LAYER_ID,
     type: 'circle',
@@ -394,13 +457,42 @@ export function addMissionLayers(
       ['any', ['boolean', ['get', 'hovered'], false], ['boolean', ['get', 'selected'], false]],
     ],
     paint: {
-      'circle-radius': ['case', ['boolean', ['get', 'hovered'], false], 15, 13],
+      'circle-radius': ['case', ['boolean', ['get', 'hovered'], false], 18, 16],
       'circle-color': ['coalesce', ['get', 'color'], DEFAULT_MISSION_COLOR],
-      'circle-opacity': ['case', ['boolean', ['get', 'hovered'], false], 0.28, 0.16],
+      'circle-opacity': ['case', ['boolean', ['get', 'hovered'], false], 0.34, 0.22],
       'circle-blur': 0.45,
       'circle-stroke-width': ['case', ['boolean', ['get', 'hovered'], false], 1.5, 0],
       'circle-stroke-color': ['coalesce', ['get', 'color'], DEFAULT_MISSION_COLOR],
-      'circle-stroke-opacity': 0.55,
+      'circle-stroke-opacity': 0.65,
+    },
+  });
+  map.addLayer({
+    id: WAYPOINTS_CASING_LAYER_ID,
+    type: 'circle',
+    source: WAYPOINTS_SOURCE_ID,
+    filter: ['==', ['geometry-type'], 'Point'],
+    layout: {
+      'circle-sort-key': [
+        'case',
+        ['boolean', ['get', 'hovered'], false],
+        2,
+        ['boolean', ['get', 'selected'], false],
+        1,
+        0,
+      ],
+    },
+    paint: {
+      'circle-radius': [
+        'case',
+        ['boolean', ['get', 'hovered'], false],
+        13.5,
+        ['boolean', ['get', 'selected'], false],
+        13,
+        11.5,
+      ],
+      'circle-color': '#090b0f',
+      'circle-opacity': 0.9,
+      'circle-blur': 0.12,
     },
   });
   map.addLayer({
@@ -422,23 +514,52 @@ export function addMissionLayers(
       'circle-radius': [
         'case',
         ['boolean', ['get', 'hovered'], false],
-        8.5,
+        10.5,
         ['boolean', ['get', 'selected'], false],
-        8,
-        6,
+        10,
+        8.5,
       ],
       'circle-color': [
         'case',
         ['boolean', ['get', 'selected'], false],
         ['coalesce', ['get', 'color'], DEFAULT_MISSION_COLOR],
-        '#19191b',
+        '#111216',
       ],
-      'circle-stroke-width': ['case', ['boolean', ['get', 'hovered'], false], 3, 2.5],
+      'circle-stroke-width': ['case', ['boolean', ['get', 'hovered'], false], 2.5, 2.2],
       'circle-stroke-color': [
         'case',
         ['boolean', ['get', 'selected'], false],
-        '#eeeef0',
+        '#ffffff',
         ['coalesce', ['get', 'color'], DEFAULT_MISSION_COLOR],
+      ],
+    },
+  });
+  map.addLayer({
+    id: WAYPOINTS_LABEL_LAYER_ID,
+    type: 'symbol',
+    source: WAYPOINTS_SOURCE_ID,
+    filter: ['==', ['geometry-type'], 'Point'],
+    layout: {
+      'text-field': ['get', 'label'],
+      'text-font': ['DIN Pro Bold', 'Arial Unicode MS Bold'],
+      'text-size': 10,
+      'text-allow-overlap': true,
+      'text-ignore-placement': true,
+      'symbol-sort-key': [
+        'case',
+        ['boolean', ['get', 'hovered'], false],
+        2,
+        ['boolean', ['get', 'selected'], false],
+        1,
+        0,
+      ],
+    },
+    paint: {
+      'text-color': [
+        'case',
+        ['boolean', ['get', 'selected'], false],
+        '#091318',
+        '#f4f5f7',
       ],
     },
   });

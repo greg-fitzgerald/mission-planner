@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState, type CSSProperties } from 'react';
 import mapboxgl from 'mapbox-gl';
-import { AlertTriangle, ChevronDown, Map as MapIcon } from 'lucide-react';
+import { ChevronDown, MapBoundary, WarningAlt } from '@carbon/icons-react';
 import { Select } from 'radix-ui';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import {
@@ -27,6 +27,7 @@ import {
   buildRouteBeamGradients,
   buildStaticRouteGradients,
   buildWaypointsGeoJson,
+  declutterSatelliteStyle,
   DEFAULT_CENTER,
   DEFAULT_ZOOM,
   EMPTY_FEATURE_COLLECTION,
@@ -87,7 +88,8 @@ export function MapView() {
   const lastFittedMissionIdRef = useRef<string | null>(null);
   const lastPlacementClickRef = useRef<{ time: number; x: number; y: number } | null>(null);
 
-  const [basemap, setBasemap] = useState<BasemapName>('Dark');
+  const [basemap, setBasemap] = useState<BasemapName>('Satellite');
+  const basemapRef = useRef<BasemapName>('Satellite');
   const [isMapLoaded, setIsMapLoaded] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
   const [previewCursor, setPreviewCursor] = useState<PreviewCursor | null>(null);
@@ -158,7 +160,7 @@ export function MapView() {
 
     const map = new mapboxgl.Map({
       container: containerRef.current,
-      style: BASEMAP_STYLES.Dark,
+      style: BASEMAP_STYLES.Satellite,
       center: DEFAULT_CENTER,
       zoom: DEFAULT_ZOOM,
       attributionControl: true,
@@ -173,6 +175,9 @@ export function MapView() {
 
     map.on('style.load', () => {
       if (mapRef.current !== map) return;
+      if (basemapRef.current === 'Satellite') {
+        declutterSatelliteStyle(map);
+      }
       addMissionLayers(map, getInitialLayerData());
       setIsMapLoaded(true);
     });
@@ -645,7 +650,7 @@ export function MapView() {
           <div className={styles.fallbackSafeArea}>
             <div className={styles.fallbackCard}>
               <div className={styles.fallbackHeader}>
-                <MapIcon size={16} aria-hidden="true" />
+                <MapBoundary size={16} aria-hidden="true" />
                 <h2 className={styles.fallbackTitle}>Mapbox token required</h2>
               </div>
               <p className={styles.fallbackText}>
@@ -666,6 +671,7 @@ export function MapView() {
     if (!(value in BASEMAP_STYLES)) return;
     const next = value as BasemapName;
     cancelDragRef.current?.();
+    basemapRef.current = next;
     setBasemap(next);
     setMapError(null);
     setIsMapLoaded(false);
@@ -699,7 +705,7 @@ export function MapView() {
         <Select.Trigger className={styles.basemapTrigger} aria-label="Basemap">
           <Select.Value />
           <Select.Icon className={styles.basemapChevron}>
-            <ChevronDown size={13} aria-hidden="true" />
+            <ChevronDown size={14} aria-hidden="true" />
           </Select.Icon>
         </Select.Trigger>
         <Select.Portal>
@@ -726,7 +732,7 @@ export function MapView() {
       )}
       {mapError && (
         <div className={styles.errorBanner} role="alert">
-          <AlertTriangle size={14} aria-hidden="true" />
+          <WarningAlt size={16} aria-hidden="true" />
           <span>Mapbox error: {mapError}</span>
         </div>
       )}

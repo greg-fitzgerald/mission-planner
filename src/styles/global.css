@@ -99,6 +99,7 @@ button {
   border-radius: 0 0 var(--radius-default) var(--radius-default);
   font-family: var(--font-mono);
   font-size: 11px;
+  font-variant-numeric: tabular-nums;
 }
 
 .mapboxgl-ctrl-attrib {
