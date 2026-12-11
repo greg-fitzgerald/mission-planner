@@ -4,6 +4,7 @@ import type { Coordinates, Mission } from '../../types/mission';
 export interface MissionsState {
   items: Mission[];
   selectedMissionId: string | null;
+  selectedWaypointId: string | null;
   hasUnsavedChanges: boolean;
   lastSavedAt: string | null;
 }
@@ -11,6 +12,7 @@ export interface MissionsState {
 const initialState: MissionsState = {
   items: [],
   selectedMissionId: null,
+  selectedWaypointId: null,
   hasUnsavedChanges: false,
   lastSavedAt: null,
 };
@@ -43,9 +45,13 @@ const missionsSlice = createSlice({
       };
       state.items.push(mission);
       state.selectedMissionId = mission.id;
+      state.selectedWaypointId = null;
       state.hasUnsavedChanges = true;
     },
     selectMission(state, action: PayloadAction<string | null>) {
+      if (state.selectedMissionId !== action.payload) {
+        state.selectedWaypointId = null;
+      }
       state.selectedMissionId = action.payload;
     },
     reorderMission(state, action: PayloadAction<{ fromIndex: number; toIndex: number }>) {
@@ -59,8 +65,12 @@ const missionsSlice = createSlice({
       state.items.splice(index, 1);
       if (state.selectedMissionId === action.payload) {
         state.selectedMissionId = null;
+        state.selectedWaypointId = null;
       }
       state.hasUnsavedChanges = true;
+    },
+    selectWaypoint(state, action: PayloadAction<string | null>) {
+      state.selectedWaypointId = action.payload;
     },
     addWaypoint(
       state,
@@ -73,6 +83,19 @@ const missionsSlice = createSlice({
         name: action.payload.name?.trim() || `Waypoint ${mission.waypoints.length + 1}`,
         coordinates: action.payload.coordinates,
       });
+      mission.updatedAt = new Date().toISOString();
+      state.hasUnsavedChanges = true;
+    },
+    moveWaypoint(
+      state,
+      action: PayloadAction<{ missionId: string; waypointId: string; coordinates: Coordinates }>,
+    ) {
+      const mission = state.items.find((item) => item.id === action.payload.missionId);
+      const waypoint = mission?.waypoints.find((wp) => wp.id === action.payload.waypointId);
+      if (!mission || !waypoint) return;
+      const { lng, lat } = action.payload.coordinates;
+      if (waypoint.coordinates.lng === lng && waypoint.coordinates.lat === lat) return;
+      waypoint.coordinates = { lng, lat };
       mission.updatedAt = new Date().toISOString();
       state.hasUnsavedChanges = true;
     },
@@ -93,6 +116,9 @@ const missionsSlice = createSlice({
       const index = mission.waypoints.findIndex((wp) => wp.id === action.payload.waypointId);
       if (index === -1) return;
       mission.waypoints.splice(index, 1);
+      if (state.selectedWaypointId === action.payload.waypointId) {
+        state.selectedWaypointId = null;
+      }
       mission.updatedAt = new Date().toISOString();
       state.hasUnsavedChanges = true;
     },
@@ -108,7 +134,9 @@ export const {
   selectMission,
   reorderMission,
   removeMission,
+  selectWaypoint,
   addWaypoint,
+  moveWaypoint,
   reorderWaypoint,
   removeWaypoint,
   saveMissions,

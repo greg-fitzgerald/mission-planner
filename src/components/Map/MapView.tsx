@@ -2,25 +2,39 @@ import { useEffect, useRef, useState } from 'react';
 import mapboxgl from 'mapbox-gl';
 import { AlertTriangle, Map as MapIcon } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { addWaypoint } from '../../store/slices/missionsSlice';
+import { addWaypoint, moveWaypoint, selectWaypoint } from '../../store/slices/missionsSlice';
 import { setAddingWaypoint } from '../../store/slices/uiSlice';
-import type { Waypoint } from '../../types/mission';
+import type { Coordinates, Waypoint } from '../../types/mission';
 import styles from './MapView.module.css';
 
 const DEFAULT_CENTER: [number, number] = [-123.0, 44.0];
 const DEFAULT_ZOOM = 9;
 const MAPBOX_STYLE = 'mapbox://styles/mapbox/dark-v11';
 const WAYPOINTS_SOURCE_ID = 'active-mission-waypoints';
+const WAYPOINTS_LAYER_ID = 'active-mission-points';
+const DRAG_THRESHOLD_PX = 4;
 
-function buildWaypointsGeoJson(waypoints: Waypoint[]) {
-  const coords = waypoints.map((wp): [number, number] => [wp.coordinates.lng, wp.coordinates.lat]);
+function getWaypointId(feature?: mapboxgl.GeoJSONFeature): string | null {
+  const id = (feature as { properties?: { id?: unknown } } | undefined)?.properties?.id;
+  return typeof id === 'string' ? id : null;
+}
+
+function buildWaypointsGeoJson(
+  waypoints: Waypoint[],
+  selectedWaypointId: string | null = null,
+  dragOverride?: { id: string; coordinates: Coordinates },
+) {
+  const coords = waypoints.map((wp): [number, number] => {
+    const pos = dragOverride?.id === wp.id ? dragOverride.coordinates : wp.coordinates;
+    return [pos.lng, pos.lat];
+  });
   const features = [
     ...(coords.length >= 2
       ? [{ type: 'Feature' as const, properties: {}, geometry: { type: 'LineString' as const, coordinates: coords } }]
       : []),
     ...waypoints.map((wp, i) => ({
       type: 'Feature' as const,
-      properties: { id: wp.id, name: wp.name },
+      properties: { id: wp.id, name: wp.name, selected: wp.id === selectedWaypointId },
       geometry: { type: 'Point' as const, coordinates: coords[i] },
     })),
   ];
@@ -32,12 +46,19 @@ export function MapView() {
   const selectedMission = useAppSelector(
     (state) => state.missions.items.find((m) => m.id === state.missions.selectedMissionId) ?? null,
   );
+  const selectedWaypointId = useAppSelector((state) => state.missions.selectedWaypointId);
   const isAddingWaypoint = useAppSelector((state) => state.ui.isAddingWaypoint);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const [isMapLoaded, setIsMapLoaded] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
+
+  const selectedMissionId = selectedMission?.id ?? null;
+  const waypoints = selectedMission?.waypoints ?? [];
+  const stateRef = useRef({ selectedMissionId, selectedWaypointId, waypoints, isAddingWaypoint });
+  stateRef.current = { selectedMissionId, selectedWaypointId, waypoints, isAddingWaypoint };
+  const cancelDragRef = useRef<(() => void) | null>(null);
 
   const mapboxToken =
     (import.meta.env.VITE_MAPBOX_ACCESS_TOKEN ?? import.meta.env.VITE_MAPBOX_TOKEN)?.trim() ?? '';
@@ -74,15 +95,18 @@ export function MapView() {
         paint: { 'line-color': '#52cbff', 'line-width': 2.5, 'line-opacity': 0.85 },
       });
       map.addLayer({
-        id: 'active-mission-points',
+        id: WAYPOINTS_LAYER_ID,
         type: 'circle',
         source: WAYPOINTS_SOURCE_ID,
         filter: ['==', ['geometry-type'], 'Point'],
+        layout: {
+          'circle-sort-key': ['case', ['boolean', ['get', 'selected'], false], 1, 0],
+        },
         paint: {
-          'circle-radius': 6,
-          'circle-color': '#19191b',
+          'circle-radius': ['case', ['boolean', ['get', 'selected'], false], 8, 6],
+          'circle-color': ['case', ['boolean', ['get', 'selected'], false], '#52cbff', '#19191b'],
           'circle-stroke-width': 2.5,
-          'circle-stroke-color': '#52cbff',
+          'circle-stroke-color': ['case', ['boolean', ['get', 'selected'], false], '#eeeef0', '#52cbff'],
         },
       });
       setIsMapLoaded(true);
@@ -103,43 +127,177 @@ export function MapView() {
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !isMapLoaded) return;
+    if (!map || !isMapLoaded || cancelDragRef.current) return;
     const source = map.getSource(WAYPOINTS_SOURCE_ID) as mapboxgl.GeoJSONSource | undefined;
-    source?.setData(buildWaypointsGeoJson(selectedMission?.waypoints ?? []));
-  }, [isMapLoaded, selectedMission?.waypoints]);
-
-  const selectedMissionId = selectedMission?.id ?? null;
+    source?.setData(buildWaypointsGeoJson(waypoints, selectedWaypointId));
+  }, [isMapLoaded, waypoints, selectedWaypointId]);
 
   useEffect(() => {
-    if (!isAddingWaypoint || !selectedMissionId) return;
-
     const map = mapRef.current;
-    const handleClick = (event: mapboxgl.MapMouseEvent) => {
-      dispatch(
-        addWaypoint({
-          missionId: selectedMissionId,
-          coordinates: { lng: event.lngLat.lng, lat: event.lngLat.lat },
-        }),
-      );
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') dispatch(setAddingWaypoint(false));
-    };
-
-    if (map) {
+    if (!map || !isMapLoaded) return;
+    if (isAddingWaypoint && selectedMissionId) {
+      cancelDragRef.current?.();
       map.getCanvas().style.cursor = 'crosshair';
-      map.on('click', handleClick);
+    } else if (!cancelDragRef.current) {
+      map.getCanvas().style.cursor = '';
     }
-    window.addEventListener('keydown', handleKeyDown);
+  }, [isMapLoaded, isAddingWaypoint, selectedMissionId]);
 
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      if (map && mapRef.current === map) {
-        map.getCanvas().style.cursor = '';
-        map.off('click', handleClick);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !isMapLoaded) return;
+
+    const canvas = map.getCanvas();
+    const setSourceData = (
+      nextSelectedId: string | null,
+      dragOverride?: { id: string; coordinates: Coordinates },
+    ) => {
+      const source = map.getSource(WAYPOINTS_SOURCE_ID) as mapboxgl.GeoJSONSource | undefined;
+      source?.setData(buildWaypointsGeoJson(stateRef.current.waypoints, nextSelectedId, dragOverride));
+    };
+
+    const startDrag = (
+      waypointId: string,
+      startPoint: mapboxgl.Point,
+      isTouch: boolean,
+    ) => {
+      const missionId = stateRef.current.selectedMissionId;
+      if (!missionId) return;
+
+      cancelDragRef.current?.();
+      dispatch(selectWaypoint(waypointId));
+      setSourceData(waypointId);
+
+      let moved = false;
+      let latestCoords: Coordinates | null = null;
+      if (!isTouch) canvas.style.cursor = 'grabbing';
+
+      const onMove = (event: mapboxgl.MapMouseEvent | mapboxgl.MapTouchEvent) => {
+        if ('touches' in event.originalEvent && event.originalEvent.touches.length !== 1) {
+          finish(false);
+          return;
+        }
+        if (!moved) {
+          const dx = event.point.x - startPoint.x;
+          const dy = event.point.y - startPoint.y;
+          if (dx * dx + dy * dy < DRAG_THRESHOLD_PX * DRAG_THRESHOLD_PX) return;
+          moved = true;
+        }
+        const wrapped = event.lngLat.wrap();
+        latestCoords = { lng: wrapped.lng, lat: Math.max(-85, Math.min(85, wrapped.lat)) };
+        setSourceData(waypointId, { id: waypointId, coordinates: latestCoords });
+      };
+
+      const finish = (commit: boolean) => {
+        if (isTouch) {
+          map.off('touchmove', onMove);
+          map.off('touchend', onUp);
+          map.off('touchcancel', onCancel);
+        } else {
+          map.off('mousemove', onMove);
+          window.removeEventListener('mouseup', onUp);
+        }
+        cancelDragRef.current = null;
+        canvas.style.cursor = stateRef.current.isAddingWaypoint ? 'crosshair' : '';
+
+        if (commit && moved && latestCoords) {
+          dispatch(moveWaypoint({ missionId, waypointId, coordinates: latestCoords }));
+        } else if (moved) {
+          setSourceData(stateRef.current.selectedWaypointId);
+        }
+      };
+
+      const onUp = () => finish(true);
+      const onCancel = () => finish(false);
+      cancelDragRef.current = onCancel;
+
+      if (isTouch) {
+        map.on('touchmove', onMove);
+        map.once('touchend', onUp);
+        map.once('touchcancel', onCancel);
+      } else {
+        map.on('mousemove', onMove);
+        window.addEventListener('mouseup', onUp);
       }
     };
-  }, [dispatch, isAddingWaypoint, selectedMissionId, mapboxToken]);
+
+    const handleMouseEnter = () => {
+      if (!stateRef.current.isAddingWaypoint && !cancelDragRef.current) {
+        canvas.style.cursor = 'grab';
+      }
+    };
+    const handleMouseLeave = () => {
+      if (!stateRef.current.isAddingWaypoint && !cancelDragRef.current) {
+        canvas.style.cursor = '';
+      }
+    };
+    const handleMouseDown = (event: mapboxgl.MapMouseEvent) => {
+      if (stateRef.current.isAddingWaypoint || event.originalEvent.button !== 0) return;
+      const id = getWaypointId(event.features?.[0]);
+      if (!id) return;
+      event.preventDefault();
+      startDrag(id, event.point, false);
+    };
+    const handleTouchStart = (event: mapboxgl.MapTouchEvent) => {
+      if (stateRef.current.isAddingWaypoint || event.originalEvent.touches.length !== 1) return;
+      const id = getWaypointId(event.features?.[0]);
+      if (!id) return;
+      event.preventDefault();
+      startDrag(id, event.point, true);
+    };
+    const handleClick = (event: mapboxgl.MapMouseEvent) => {
+      const { selectedMissionId: missionId, isAddingWaypoint: adding, selectedWaypointId: currentId } =
+        stateRef.current;
+      if (!missionId) return;
+      if (adding) {
+        dispatch(
+          addWaypoint({
+            missionId,
+            coordinates: { lng: event.lngLat.lng, lat: event.lngLat.lat },
+          }),
+        );
+        return;
+      }
+      const hitId = getWaypointId(
+        map.queryRenderedFeatures(event.point, { layers: [WAYPOINTS_LAYER_ID] })[0],
+      );
+      if (hitId) {
+        if (hitId !== currentId) dispatch(selectWaypoint(hitId));
+      } else if (currentId !== null) {
+        dispatch(selectWaypoint(null));
+      }
+    };
+
+    map.on('mouseenter', WAYPOINTS_LAYER_ID, handleMouseEnter);
+    map.on('mouseleave', WAYPOINTS_LAYER_ID, handleMouseLeave);
+    map.on('mousedown', WAYPOINTS_LAYER_ID, handleMouseDown);
+    map.on('touchstart', WAYPOINTS_LAYER_ID, handleTouchStart);
+    map.on('click', handleClick);
+
+    return () => {
+      cancelDragRef.current?.();
+      map.off('mouseenter', WAYPOINTS_LAYER_ID, handleMouseEnter);
+      map.off('mouseleave', WAYPOINTS_LAYER_ID, handleMouseLeave);
+      map.off('mousedown', WAYPOINTS_LAYER_ID, handleMouseDown);
+      map.off('touchstart', WAYPOINTS_LAYER_ID, handleTouchStart);
+      map.off('click', handleClick);
+    };
+  }, [dispatch, isMapLoaded]);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (cancelDragRef.current) {
+        cancelDragRef.current();
+      } else if (stateRef.current.isAddingWaypoint) {
+        dispatch(setAddingWaypoint(false));
+      } else if (stateRef.current.selectedWaypointId !== null) {
+        dispatch(selectWaypoint(null));
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [dispatch]);
 
   if (!mapboxToken) {
     return (
