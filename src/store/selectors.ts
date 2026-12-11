@@ -10,6 +10,17 @@ export const selectActiveMission = createSelector(
   (missions, id) => missions.find((mission) => mission.id === id),
 );
 
+export const selectHoveredWaypoint = createSelector(
+  [selectMissions, selectActiveMission, (state: RootState) => state.ui.hoveredWaypointId],
+  (missions, active, id) => {
+    if (!id) return;
+    for (const mission of active ? [active] : missions) {
+      const waypoint = mission.waypoints.find((point) => point.id === id);
+      if (waypoint) return waypoint;
+    }
+  },
+);
+
 // Ignore timestamps so undoing an edit restores the saved status.
 function sameContent(a: Mission, b: Mission) {
   if (a === b) return true;

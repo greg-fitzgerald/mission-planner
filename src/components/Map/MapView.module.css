@@ -146,6 +146,26 @@
   overflow-x: auto;
 }
 
+.waypointTitle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: min(240px, calc(100% - var(--map-inset-left) - 2 * var(--map-padding)));
+  padding: 5px 8px;
+  border-radius: var(--radius-default);
+  background-color: var(--gray-2);
+  color: var(--gray-12);
+  box-shadow: var(--shadow-panel);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  user-select: none;
+}
+
 .distancePill {
   position: absolute;
   top: 0;

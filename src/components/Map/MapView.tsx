@@ -1,9 +1,9 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import mapboxgl from 'mapbox-gl';
 import { ChevronDown, MapBoundary, WarningAlt } from '@carbon/icons-react';
 import { Select } from 'radix-ui';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { selectActiveMission } from '../../store/selectors';
+import { selectActiveMission, selectHoveredWaypoint } from '../../store/selectors';
 import { updateSettings } from '../../store/uiSlice';
 import { DEFAULT_MISSION_COLOR, type BasemapName } from '../../types/mission';
 import { formatDistance, haversineDistanceKm } from '../../utils/geo';
@@ -183,6 +183,7 @@ export function MapView() {
           </Select.Content>
         </Select.Portal>
       </Select.Root>
+      {map && <WaypointTitle map={map} />}
       {preview && <DistancePill preview={preview} />}
       {isAddingWaypoint && mission && (
         <div className={styles.placementHint} role="status">
@@ -196,6 +197,42 @@ export function MapView() {
         </div>
       )}
     </section>
+  );
+}
+
+function WaypointTitle({ map }: { map: mapboxgl.Map }) {
+  const waypoint = useAppSelector(selectHoveredWaypoint);
+  const titleRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const title = titleRef.current;
+    if (!waypoint || !title) return;
+    const container = map.getContainer();
+    const offset = 24; // Clear the marker's hover halo.
+    const position = () => {
+      const { x, y } = map.project(waypoint.coordinates);
+      const { docked, width, padding } = readPlannerLayout(container);
+      const inset = docked ? 0 : width + padding;
+      const right = container.clientWidth;
+      title.hidden = x < inset || x > right || y < 0 || y > container.clientHeight;
+      if (title.hidden) return;
+
+      // Keep the full name clear of the planner and the edges of the map.
+      const centered = x - title.offsetWidth / 2;
+      const left = Math.max(inset + padding, Math.min(centered, right - padding - title.offsetWidth));
+      const above = y - offset - title.offsetHeight;
+      const top = above < padding ? y + offset : above;
+      title.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
+    };
+    position();
+    map.on('move', position);
+    return () => { map.off('move', position); };
+  }, [map, waypoint]);
+
+  return waypoint && (
+    <div ref={titleRef} className={styles.waypointTitle} aria-hidden="true">
+      {waypoint.name}
+    </div>
   );
 }
 

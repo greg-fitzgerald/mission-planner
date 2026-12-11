@@ -8,6 +8,7 @@ import { normalizeCoordinates } from '../../utils/geo';
 import { buildPlacementPreviewGeoJson, buildWaypointsGeoJson, getFeatureStringProp } from './geojson';
 import {
   OVERVIEW_LAYERS,
+  OVERVIEW_POINTS,
   PLACEMENT_PREVIEW_SOURCE_ID,
   WAYPOINTS_LAYER_ID,
   WAYPOINTS_SOURCE_ID,
@@ -148,21 +149,26 @@ function useWaypointEditing(map: ReadyMap, mission: Mission | undefined, isAddin
 
   const hover = useEffectEvent((id: string | null) => {
     if (id !== hoveredWaypointId) dispatch(setHoveredWaypoint(id));
-    if (map && !isAddingWaypoint && !cancelDragRef.current) {
+    if (map && missionId && !isAddingWaypoint && !cancelDragRef.current) {
       map.getCanvas().style.cursor = id ? 'grab' : '';
     }
   });
 
   useEffect(() => {
-    if (!map || !missionId) return;
-    const move = (event: MapMouseEvent) =>
-      hover(getFeatureStringProp(event.features?.[0], 'id'));
+    if (!map) return;
+    const layer = missionId ? WAYPOINTS_LAYER_ID : OVERVIEW_POINTS;
+    // A dragged point may move out from under the cursor without a layer leave event.
+    const move = (event: MapMouseEvent) => {
+      if (cancelDragRef.current) return;
+      const [hit] = map.queryRenderedFeatures(event.point, { layers: [layer] });
+      hover(getFeatureStringProp(hit, 'id'));
+    };
     const leave = () => hover(null);
-    map.on('mousemove', WAYPOINTS_LAYER_ID, move);
-    map.on('mouseleave', WAYPOINTS_LAYER_ID, leave);
+    map.on('mousemove', move);
+    map.on('mouseout', leave);
     return () => {
-      map.off('mousemove', WAYPOINTS_LAYER_ID, move);
-      map.off('mouseleave', WAYPOINTS_LAYER_ID, leave);
+      map.off('mousemove', move);
+      map.off('mouseout', leave);
     };
   }, [map, missionId]);
 
@@ -193,7 +199,10 @@ function useWaypointEditing(map: ReadyMap, mission: Mission | undefined, isAddin
           onCancel();
           return;
         }
-        if (!coordinates && event.point.dist(startPoint) < DRAG_THRESHOLD_PX) return;
+        if (!coordinates) {
+          if (event.point.dist(startPoint) < DRAG_THRESHOLD_PX) return;
+          dispatch(setHoveredWaypoint(null));
+        }
         coordinates = normalizeCoordinates(event.lngLat);
         drawWaypoints(waypointId, coordinates);
       };
@@ -208,6 +217,7 @@ function useWaypointEditing(map: ReadyMap, mission: Mission | undefined, isAddin
         canvas.style.cursor = '';
         if (commit && coordinates) {
           dispatch(moveWaypoint({ missionId, waypointId, coordinates }));
+          if (!isTouch && canvas.matches(':hover')) hover(waypointId);
         } else if (coordinates) {
           drawWaypoints();
         }
