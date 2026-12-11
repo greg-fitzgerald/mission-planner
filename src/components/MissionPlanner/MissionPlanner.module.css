@@ -8,10 +8,11 @@
   flex-direction: column;
   border-radius: var(--radius-default);
   background-color: rgba(25, 25, 27, 0.94);
-  box-shadow: var(--shadow-panel);
+  border: 1px solid var(--gray-6);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(10px);
   z-index: 10;
-  transition: width 160ms ease;
+  transition: width var(--planner-transition-duration) ease;
   overflow: hidden;
 }
 
@@ -23,10 +24,28 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 4px;
   min-height: 46px;
   padding: 8px 10px;
   flex-shrink: 0;
+}
+
+.headerStage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  margin: -4px;
+  overflow: hidden;
+}
+
+.headerPane {
+  position: absolute;
+  inset: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .panelCollapsed .panelHeader {
@@ -86,13 +105,6 @@
   flex-shrink: 0;
 }
 
-.headerActions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-}
-
 .iconButton {
   display: inline-flex;
   align-items: center;
@@ -100,6 +112,7 @@
   width: 30px;
   height: 30px;
   padding: 0;
+  flex-shrink: 0;
   border-radius: var(--radius-default);
   border: 1px solid transparent;
   background-color: transparent;
@@ -133,6 +146,42 @@
   height: 1px;
   background-color: var(--gray-5);
   flex-shrink: 0;
+}
+
+.bodyStage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.bodyPane {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.headerPane,
+.bodyPane {
+  transform: translateX(0);
+  opacity: 1;
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease;
+  will-change: transform;
+}
+
+.slidePaneLeft {
+  transform: translateX(calc(-100% - 8px));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.slidePaneRight {
+  transform: translateX(calc(100% + 8px));
+  opacity: 0;
+  pointer-events: none;
 }
 
 .scrollRoot {
@@ -320,13 +369,13 @@
     right: var(--map-padding);
     bottom: var(--map-padding);
     width: auto;
-    height: 44vh;
-    transition: height 160ms ease;
+    height: var(--planner-mobile-height);
+    transition: height var(--planner-transition-duration) ease;
   }
 
   .panelCollapsed {
     width: auto;
-    height: 48px;
+    height: var(--planner-mobile-collapsed-height);
   }
 
   .panelCollapsed .panelHeader {
@@ -342,5 +391,13 @@
   .collapsedHeaderButtons {
     flex-direction: row;
     gap: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .headerPane,
+  .bodyPane {
+    transition: none;
   }
 }

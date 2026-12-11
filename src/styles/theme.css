@@ -94,6 +94,9 @@
   --header-height: 52px;
   --planner-width: 320px;
   --planner-collapsed-width: 52px;
+  --planner-mobile-height: 44vh;
+  --planner-mobile-collapsed-height: 48px;
+  --planner-transition-duration: 160ms;
 
   /* Elevation */
   --shadow-panel: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--gray-6);

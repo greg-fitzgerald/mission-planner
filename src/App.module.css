@@ -13,4 +13,25 @@
   min-height: 0;
   width: 100%;
   overflow: hidden;
+  --map-inset-bottom: 0px;
+  --map-inset-left: calc(var(--map-padding) + var(--planner-width));
+}
+
+.workspace[data-planner-collapsed='true'] {
+  --map-inset-left: calc(var(--map-padding) + var(--planner-collapsed-width));
+}
+
+@media (max-width: 767px) {
+  .workspace,
+  .workspace[data-planner-collapsed='true'] {
+    --map-inset-left: 0px;
+  }
+
+  .workspace {
+    --map-inset-bottom: calc(var(--map-padding) + var(--planner-mobile-height));
+  }
+
+  .workspace[data-planner-collapsed='true'] {
+    --map-inset-bottom: calc(var(--map-padding) + var(--planner-mobile-collapsed-height));
+  }
 }
