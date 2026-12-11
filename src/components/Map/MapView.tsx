@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import mapboxgl from 'mapbox-gl';
-import { AlertTriangle, Map as MapIcon } from 'lucide-react';
+import { AlertTriangle, ChevronDown, Map as MapIcon } from 'lucide-react';
+import { Select } from 'radix-ui';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { addWaypoint, moveWaypoint, selectWaypoint } from '../../store/slices/missionsSlice';
 import { setAddingWaypoint } from '../../store/slices/uiSlice';
@@ -9,10 +10,16 @@ import styles from './MapView.module.css';
 
 const DEFAULT_CENTER: [number, number] = [-123.0, 44.0];
 const DEFAULT_ZOOM = 9;
-const MAPBOX_STYLE = 'mapbox://styles/mapbox/dark-v11';
+const BASEMAP_STYLES = {
+  Dark: 'mapbox://styles/mapbox/dark-v11',
+  Light: 'mapbox://styles/mapbox/light-v11',
+  Satellite: 'mapbox://styles/mapbox/satellite-streets-v12',
+} as const;
+type BasemapName = keyof typeof BASEMAP_STYLES;
 const WAYPOINTS_SOURCE_ID = 'active-mission-waypoints';
 const WAYPOINTS_LAYER_ID = 'active-mission-points';
 const DRAG_THRESHOLD_PX = 4;
+const EMPTY_WAYPOINTS: Waypoint[] = [];
 
 function getWaypointId(feature?: mapboxgl.GeoJSONFeature): string | null {
   const id = (feature as { properties?: { id?: unknown } } | undefined)?.properties?.id;
@@ -51,14 +58,16 @@ export function MapView() {
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
+  const [basemap, setBasemap] = useState<BasemapName>('Dark');
   const [isMapLoaded, setIsMapLoaded] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
 
   const selectedMissionId = selectedMission?.id ?? null;
-  const waypoints = selectedMission?.waypoints ?? [];
+  const waypoints = selectedMission?.waypoints ?? EMPTY_WAYPOINTS;
   const stateRef = useRef({ selectedMissionId, selectedWaypointId, waypoints, isAddingWaypoint });
   stateRef.current = { selectedMissionId, selectedWaypointId, waypoints, isAddingWaypoint };
   const cancelDragRef = useRef<(() => void) | null>(null);
+  const getWaypointData = useEffectEvent(() => buildWaypointsGeoJson(waypoints, selectedWaypointId));
 
   const mapboxToken =
     (import.meta.env.VITE_MAPBOX_ACCESS_TOKEN ?? import.meta.env.VITE_MAPBOX_TOKEN)?.trim() ?? '';
@@ -72,7 +81,7 @@ export function MapView() {
 
     const map = new mapboxgl.Map({
       container: containerRef.current,
-      style: MAPBOX_STYLE,
+      style: BASEMAP_STYLES.Dark,
       center: DEFAULT_CENTER,
       zoom: DEFAULT_ZOOM,
       attributionControl: true,
@@ -82,17 +91,23 @@ export function MapView() {
     map.addControl(new mapboxgl.NavigationControl(), 'top-right');
     map.addControl(new mapboxgl.ScaleControl({ unit: 'imperial' }), 'bottom-left');
 
-    map.on('load', () => {
+    map.on('style.load', () => {
       if (mapRef.current !== map) return;
 
-      map.addSource(WAYPOINTS_SOURCE_ID, { type: 'geojson', data: buildWaypointsGeoJson([]) });
+      map.addSource(WAYPOINTS_SOURCE_ID, { type: 'geojson', data: getWaypointData() });
       map.addLayer({
         id: 'active-mission-route',
         type: 'line',
         source: WAYPOINTS_SOURCE_ID,
         filter: ['==', ['geometry-type'], 'LineString'],
         layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': '#52cbff', 'line-width': 2.5, 'line-opacity': 0.85 },
+        paint: {
+          'line-color': '#52cbff',
+          'line-width': 2.5,
+          'line-opacity': 0.85,
+          'line-border-color': '#19191b',
+          'line-border-width': 1,
+        },
       });
       map.addLayer({
         id: WAYPOINTS_LAYER_ID,
@@ -128,7 +143,7 @@ export function MapView() {
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !isMapLoaded || cancelDragRef.current) return;
-    const source = map.getSource(WAYPOINTS_SOURCE_ID) as mapboxgl.GeoJSONSource | undefined;
+    const source = map.getSource<mapboxgl.GeoJSONSource>(WAYPOINTS_SOURCE_ID);
     source?.setData(buildWaypointsGeoJson(waypoints, selectedWaypointId));
   }, [isMapLoaded, waypoints, selectedWaypointId]);
 
@@ -152,7 +167,7 @@ export function MapView() {
       nextSelectedId: string | null,
       dragOverride?: { id: string; coordinates: Coordinates },
     ) => {
-      const source = map.getSource(WAYPOINTS_SOURCE_ID) as mapboxgl.GeoJSONSource | undefined;
+      const source = map.getSource<mapboxgl.GeoJSONSource>(WAYPOINTS_SOURCE_ID);
       source?.setData(buildWaypointsGeoJson(stateRef.current.waypoints, nextSelectedId, dragOverride));
     };
 
@@ -258,6 +273,7 @@ export function MapView() {
         );
         return;
       }
+      if (!map.getLayer(WAYPOINTS_LAYER_ID)) return;
       const hitId = getWaypointId(
         map.queryRenderedFeatures(event.point, { layers: [WAYPOINTS_LAYER_ID] })[0],
       );
@@ -286,7 +302,7 @@ export function MapView() {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
       if (cancelDragRef.current) {
         cancelDragRef.current();
       } else if (stateRef.current.isAddingWaypoint) {
@@ -323,9 +339,42 @@ export function MapView() {
     );
   }
 
+  const handleBasemapChange = (value: string) => {
+    if (!(value in BASEMAP_STYLES)) return;
+    const next = value as BasemapName;
+    cancelDragRef.current?.();
+    setBasemap(next);
+    setMapError(null);
+    // Full reload fires style.load so mission layers are restored.
+    mapRef.current?.setStyle(BASEMAP_STYLES[next], {
+      diff: false,
+      localFontFamily: null,
+      localIdeographFontFamily: 'sans-serif',
+    });
+  };
+
   return (
     <section className={styles.mapWrapper} aria-label="Map">
       <div ref={containerRef} className={styles.mapCanvas} />
+      <Select.Root value={basemap} onValueChange={handleBasemapChange}>
+        <Select.Trigger className={styles.basemapTrigger} aria-label="Basemap">
+          <Select.Value />
+          <Select.Icon className={styles.basemapChevron}>
+            <ChevronDown size={13} aria-hidden="true" />
+          </Select.Icon>
+        </Select.Trigger>
+        <Select.Portal>
+          <Select.Content className={styles.basemapMenu} position="popper" align="end" sideOffset={4}>
+            <Select.Viewport className={styles.basemapViewport}>
+              {Object.keys(BASEMAP_STYLES).map((name) => (
+                <Select.Item key={name} value={name} className={styles.basemapItem}>
+                  <Select.ItemText>{name}</Select.ItemText>
+                </Select.Item>
+              ))}
+            </Select.Viewport>
+          </Select.Content>
+        </Select.Portal>
+      </Select.Root>
       {isAddingWaypoint && selectedMission && (
         <div className={styles.placementHint} role="status">
           Click the map to drop a waypoint · Esc to finish
