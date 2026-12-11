@@ -1,4 +1,4 @@
-import type { DistanceUnit, Mission, Waypoint } from '../types/mission';
+import type { BasemapName, DistanceUnit, Mission, ThemeMode, Waypoint } from '../types/mission';
 
 const MISSIONS_STORAGE_KEY = 'splash-mission-planner:missions:v1';
 const SETTINGS_STORAGE_KEY = 'splash-mission-planner:settings:v1';
@@ -11,11 +11,15 @@ export interface PersistedMissionsPayload {
 export interface PersistedSettings {
   distanceUnit: DistanceUnit;
   autosave: boolean;
+  theme: ThemeMode;
+  basemap: BasemapName;
 }
 
 const DEFAULT_SETTINGS: PersistedSettings = {
   distanceUnit: 'mi',
   autosave: false,
+  theme: 'dark',
+  basemap: 'Satellite',
 };
 
 function isFiniteNumber(value: unknown): value is number {
@@ -95,8 +99,16 @@ export function loadPersistedSettings(): PersistedSettings {
         ? parsed.distanceUnit
         : DEFAULT_SETTINGS.distanceUnit;
     const autosave = typeof parsed.autosave === 'boolean' ? parsed.autosave : DEFAULT_SETTINGS.autosave;
+    const theme: ThemeMode =
+      parsed.theme === 'light' || parsed.theme === 'dark'
+        ? parsed.theme
+        : DEFAULT_SETTINGS.theme;
+    const basemap: BasemapName =
+      parsed.basemap === 'Dark' || parsed.basemap === 'Light' || parsed.basemap === 'Satellite'
+        ? parsed.basemap
+        : DEFAULT_SETTINGS.basemap;
 
-    return { distanceUnit, autosave };
+    return { distanceUnit, autosave, theme, basemap };
   } catch {
     return DEFAULT_SETTINGS;
   }

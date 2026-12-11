@@ -6,6 +6,7 @@ import type {
 } from 'mapbox-gl';
 import {
   DEFAULT_MISSION_COLOR,
+  type BasemapName,
   type Coordinates,
   type Mission,
   type MobileSheetHeight,
@@ -19,8 +20,7 @@ export const BASEMAP_STYLES = {
   Satellite: 'mapbox://styles/mapbox/satellite-streets-v12',
   Dark: 'mapbox://styles/mapbox/dark-v11',
   Light: 'mapbox://styles/mapbox/light-v11',
-} as const;
-export type BasemapName = keyof typeof BASEMAP_STYLES;
+} as const satisfies Record<BasemapName, string>;
 
 const SATELLITE_KEPT_LABEL_IDS = new Set([
   'continent-label',

@@ -19,9 +19,9 @@
 
 .title {
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
   color: var(--gray-12);
   white-space: nowrap;
   overflow: hidden;
@@ -49,6 +49,12 @@
   cursor: default;
 }
 
+.statusNeutral {
+  background-color: var(--status-neutral-bg);
+  border-color: var(--status-neutral-border);
+  color: var(--status-neutral-text);
+}
+
 .statusSaved {
   background-color: var(--status-saved-bg);
   border-color: var(--status-saved-border);
@@ -68,14 +74,20 @@
   flex-shrink: 0;
 }
 
+.statusNeutral .statusDot {
+  background-color: var(--status-neutral-dot);
+}
+
 .statusSaved .statusDot {
   background-color: var(--status-saved-dot);
-  box-shadow: 0 0 8px var(--status-saved-dot);
 }
 
 .statusUnsaved .statusDot {
   background-color: var(--status-unsaved-dot);
-  box-shadow: 0 0 8px var(--status-unsaved-dot);
+}
+
+.statusLabelCompact {
+  display: none;
 }
 
 .saveButton {
@@ -196,7 +208,7 @@
 }
 
 .segmentedButton {
-  min-width: 38px;
+  min-width: 44px;
   height: 24px;
   padding: 0 8px;
   border: none;
@@ -205,7 +217,6 @@
   color: var(--gray-10);
   font-size: 12px;
   font-weight: 600;
-  font-family: var(--font-mono);
   transition: background-color 120ms ease, color 120ms ease;
 }
 
@@ -277,7 +288,7 @@
 .discardButton:disabled {
   background-color: var(--gray-3);
   border-color: var(--gray-5);
-  color: var(--gray-8);
+  color: var(--gray-9);
   cursor: default;
 }
 
@@ -292,14 +303,14 @@
   }
 
   .title {
-    font-size: 14px;
+    font-size: 15px;
   }
 
   .actions {
     gap: 6px;
   }
 
-  .statusLabel {
+  .statusLabelFull {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -311,8 +322,13 @@
     border: 0;
   }
 
+  .statusLabelCompact {
+    display: inline;
+  }
+
   .statusPill {
     padding: 0 8px;
+    font-size: 11px;
   }
 
   .saveButton {

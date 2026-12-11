@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FocusEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FocusEvent } from 'react';
 import { Close, Undo } from '@carbon/icons-react';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { restoreMission, restoreWaypoint } from '../../store/slices/missionsSlice';
@@ -36,12 +36,8 @@ export function UndoToast() {
     };
   }, [dispatch, isPaused, toastId]);
 
-  if (!toast) {
-    return null;
-  }
-
-  const handleUndo = () => {
-    if (!toast.undo) return;
+  const handleUndo = useCallback(() => {
+    if (!toast?.undo) return;
     if (toast.undo.type === 'restoreMission') {
       dispatch(
         restoreMission({
@@ -59,7 +55,30 @@ export function UndoToast() {
       );
     }
     dispatch(dismissToast(toast.id));
-  };
+  }, [dispatch, toast]);
+
+  useEffect(() => {
+    if (!toast?.undo) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'z') {
+        const target = event.target;
+        if (
+          target instanceof HTMLElement &&
+          (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+        ) {
+          return;
+        }
+        event.preventDefault();
+        handleUndo();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [handleUndo, toast?.undo]);
+
+  if (!toast) {
+    return null;
+  }
 
   const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
     if (!event.currentTarget.contains(event.relatedTarget)) {

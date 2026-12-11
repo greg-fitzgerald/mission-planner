@@ -1,6 +1,6 @@
-import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import { createAction, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { Coordinates, Mission, Waypoint } from '../../types/mission';
-import { loadPersistedMissions } from '../../utils/storage';
+import { loadPersistedMissions, type PersistedMissionsPayload } from '../../utils/storage';
 
 export interface MissionsState {
   items: Mission[];
@@ -39,6 +39,21 @@ export function isMissionDirty(mission: Mission, savedItems: readonly Mission[])
   const saved = savedItems.find((item) => item.id === mission.id);
   if (!saved) return true;
   return serializeMissionContent(mission) !== serializeMissionContent(saved);
+}
+
+export const saveMissions = createAction<'manual' | 'auto'>('missions/saveRequested');
+
+export function snapshotForSave(state: MissionsState): PersistedMissionsPayload {
+  const lastSavedAt = new Date().toISOString();
+  const savedById = new Map(state.savedItems.map((mission) => [mission.id, mission]));
+  const items = state.items.map((mission) => {
+    const previous = savedById.get(mission.id);
+    if (mission.savedAt && previous && serializeMissionContent(mission) === serializeMissionContent(previous)) {
+      return mission;
+    }
+    return { ...mission, savedAt: lastSavedAt };
+  });
+  return { items, lastSavedAt };
 }
 
 function areMissionListsEqual(a: Mission[], b: Mission[]): boolean {
@@ -234,22 +249,11 @@ const missionsSlice = createSlice({
       mission.updatedAt = new Date().toISOString();
       syncDirtyState(state);
     },
-    saveMissions(state) {
-      const now = new Date().toISOString();
-      const savedById = new Map(state.savedItems.map((m) => [m.id, m]));
-      for (const mission of state.items) {
-        const prevSaved = savedById.get(mission.id);
-        if (
-          !prevSaved ||
-          !mission.savedAt ||
-          serializeMissionContent(mission) !== serializeMissionContent(prevSaved)
-        ) {
-          mission.savedAt = now;
-        }
-      }
-      state.savedItems = cloneMissions(state.items);
+    missionsSaved(state, { payload }: PayloadAction<PersistedMissionsPayload>) {
+      state.items = payload.items;
+      state.savedItems = cloneMissions(payload.items);
       state.hasUnsavedChanges = false;
-      state.lastSavedAt = now;
+      state.lastSavedAt = payload.lastSavedAt;
     },
     discardUnsavedChanges(state) {
       state.items = cloneMissions(state.savedItems);
@@ -285,7 +289,7 @@ export const {
   reorderWaypoint,
   removeWaypoint,
   restoreWaypoint,
-  saveMissions,
+  missionsSaved,
   discardUnsavedChanges,
 } = missionsSlice.actions;
 

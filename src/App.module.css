@@ -39,5 +39,6 @@
 
   .workspace[data-mobile-sheet='full'] {
     --map-inset-bottom: calc(var(--map-padding) + var(--planner-mobile-half-height));
+    --toast-inset-bottom: var(--map-padding);
   }
 }

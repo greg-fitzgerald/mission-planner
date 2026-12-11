@@ -3,8 +3,8 @@ import { Reset, Save, SettingsAdjust } from '@carbon/icons-react';
 import { Popover, Separator, Switch, Tooltip } from 'radix-ui';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { discardUnsavedChanges, saveMissions } from '../../store/slices/missionsSlice';
-import { setAutosave, setDistanceUnit, showToast } from '../../store/slices/uiSlice';
-import type { DistanceUnit } from '../../types/mission';
+import { setAutosave, setDistanceUnit, setTheme, showToast } from '../../store/slices/uiSlice';
+import type { DistanceUnit, ThemeMode } from '../../types/mission';
 import { formatSavedTime } from '../../utils/geo';
 import styles from './Header.module.css';
 
@@ -13,33 +13,71 @@ const DISTANCE_UNITS: readonly { value: DistanceUnit; label: string; ariaLabel: 
   { value: 'km', label: 'km', ariaLabel: 'Kilometers' },
 ];
 
+const THEME_MODES: readonly { value: ThemeMode; label: string }[] = [
+  { value: 'dark', label: 'Dark' },
+  { value: 'light', label: 'Light' },
+];
+
+const SAVE_SHORTCUT_LABEL =
+  typeof navigator !== 'undefined' && /mac|iphone|ipad|ipod/i.test(navigator.platform)
+    ? '⌘S'
+    : 'Ctrl+S';
+
 export function Header() {
   const dispatch = useAppDispatch();
+  const missionCount = useAppSelector((state) => state.missions.items.length);
   const hasUnsavedChanges = useAppSelector((state) => state.missions.hasUnsavedChanges);
   const lastSavedAt = useAppSelector((state) => state.missions.lastSavedAt);
   const distanceUnit = useAppSelector((state) => state.ui.distanceUnit);
   const autosave = useAppSelector((state) => state.ui.autosave);
+  const theme = useAppSelector((state) => state.ui.theme);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [tooltipNowMs, setTooltipNowMs] = useState(() => Date.now());
 
   const unitsLabelId = useId();
+  const themeLabelId = useId();
   const autosaveSwitchId = useId();
   const autosaveHintId = useId();
 
+  const isEmptyClean = !hasUnsavedChanges && lastSavedAt === null && missionCount === 0;
+
   const statusText = hasUnsavedChanges
     ? 'Unsaved changes'
-    : autosave
-      ? 'Autosaved'
-      : 'Saved';
+    : isEmptyClean
+      ? 'Ready'
+      : autosave
+        ? 'Autosaved'
+        : 'Saved';
+
+  const compactStatusText = hasUnsavedChanges
+    ? 'Unsaved'
+    : isEmptyClean
+      ? 'Ready'
+      : autosave
+        ? 'Auto'
+        : 'Saved';
+
+  const statusToneClass = hasUnsavedChanges
+    ? styles.statusUnsaved
+    : isEmptyClean
+      ? styles.statusNeutral
+      : styles.statusSaved;
 
   const statusTooltip = hasUnsavedChanges
     ? lastSavedAt
-      ? `Unsaved local changes (${formatSavedTime(lastSavedAt, tooltipNowMs)}) — Ctrl+S to save`
-      : 'Unsaved local changes — Ctrl+S to save'
-    : lastSavedAt
-      ? formatSavedTime(lastSavedAt, tooltipNowMs)
-      : 'All changes saved';
+      ? `Unsaved local changes (${formatSavedTime(lastSavedAt, tooltipNowMs)}) — ${SAVE_SHORTCUT_LABEL} to save`
+      : `Unsaved local changes — ${SAVE_SHORTCUT_LABEL} to save`
+    : isEmptyClean
+      ? 'No saved missions yet'
+      : lastSavedAt
+        ? formatSavedTime(lastSavedAt, tooltipNowMs)
+        : 'All changes saved';
+
+  const handleSave = () => {
+    if (!hasUnsavedChanges) return;
+    dispatch(saveMissions('manual'));
+  };
 
   const handleDiscardChanges = () => {
     if (!hasUnsavedChanges) return;
@@ -63,14 +101,15 @@ export function Header() {
           <Tooltip.Trigger asChild>
             <div
               tabIndex={0}
-              className={`${styles.statusPill} ${
-                hasUnsavedChanges ? styles.statusUnsaved : styles.statusSaved
-              }`}
+              className={`${styles.statusPill} ${statusToneClass}`}
               role="status"
               aria-live="polite"
             >
               <span className={styles.statusDot} aria-hidden="true" />
-              <span className={styles.statusLabel}>{statusText}</span>
+              <span className={styles.statusLabelFull}>{statusText}</span>
+              <span className={styles.statusLabelCompact} aria-hidden="true">
+                {compactStatusText}
+              </span>
             </div>
           </Tooltip.Trigger>
           <Tooltip.Portal>
@@ -84,8 +123,8 @@ export function Header() {
           type="button"
           className={styles.saveButton}
           disabled={!hasUnsavedChanges}
-          aria-keyshortcuts="Control+S"
-          onClick={() => dispatch(saveMissions())}
+          aria-keyshortcuts="Control+S Meta+S"
+          onClick={handleSave}
         >
           <Save size={16} aria-hidden="true" />
           <span>Save</span>
@@ -122,6 +161,33 @@ export function Header() {
               <Separator.Root className={styles.popoverSeparator} />
 
               <div className={styles.settingsList}>
+                <div className={styles.settingRow}>
+                  <span id={themeLabelId} className={styles.settingLabel}>
+                    Theme
+                  </span>
+                  <div
+                    className={styles.segmentedControl}
+                    role="group"
+                    aria-labelledby={themeLabelId}
+                  >
+                    {THEME_MODES.map((mode) => {
+                      const isActive = theme === mode.value;
+                      return (
+                        <button
+                          key={mode.value}
+                          type="button"
+                          className={styles.segmentedButton}
+                          data-active={isActive}
+                          aria-pressed={isActive}
+                          onClick={() => dispatch(setTheme(mode.value))}
+                        >
+                          {mode.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
                 <div className={styles.settingRow}>
                   <span id={unitsLabelId} className={styles.settingLabel}>
                     Distance units

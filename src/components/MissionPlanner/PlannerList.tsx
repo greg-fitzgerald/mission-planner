@@ -184,6 +184,15 @@ export function PlannerList({
             onMouseLeave={() => {
               if (hoveredId === item.id) onHoverChange?.(null);
             }}
+            onFocus={() => onHoverChange?.(item.id)}
+            onBlur={(e) => {
+              if (
+                hoveredId === item.id &&
+                !e.currentTarget.contains(e.relatedTarget as Node | null)
+              ) {
+                onHoverChange?.(null);
+              }
+            }}
             onDragStart={(e) => {
               if (
                 isEditing ||
@@ -219,6 +228,10 @@ export function PlannerList({
                   label={item.title}
                   onChange={(color) => onColorChange(item.id, color)}
                 />
+              ) : showConnectors ? (
+                <span className={styles.waypointBadge} style={markerStyle} aria-hidden="true">
+                  {index + 1}
+                </span>
               ) : (
                 <span className={styles.rowMarker} style={markerStyle} aria-hidden="true" />
               )}
@@ -230,6 +243,7 @@ export function PlannerList({
                   <input
                     ref={editInputRef}
                     type="text"
+                    maxLength={80}
                     className={styles.inlineRenameInput}
                     value={draftName}
                     aria-label={`Rename ${item.title}`}
