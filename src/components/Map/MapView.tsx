@@ -19,6 +19,7 @@ import {
   OVERVIEW_SOURCE_ID,
 } from './mapLayers';
 import { animateRoute } from './routeAnimation';
+import { useGeoJsonSource } from './useGeoJsonSource';
 import { useMapInteractions, type PlacementPreview } from './useMapInteractions';
 import styles from './MapView.module.css';
 
@@ -87,10 +88,10 @@ export function MapView() {
     scaleControlRef.current?.setUnit(scaleUnit);
   }, [scaleUnit]);
 
+  const setOverview = useGeoJsonSource(map, OVERVIEW_SOURCE_ID);
   useEffect(() => {
-    const source = map?.getSource<mapboxgl.GeoJSONSource>(OVERVIEW_SOURCE_ID);
-    source?.setData(overview ? buildOverviewGeoJson(overview) : EMPTY_FEATURE_COLLECTION);
-  }, [map, overview]);
+    setOverview(overview ? buildOverviewGeoJson(overview) : EMPTY_FEATURE_COLLECTION);
+  }, [setOverview, overview]);
 
   useEffect(() => {
     if (map && hasRoute) return animateRoute(map, routeColor);

@@ -79,26 +79,27 @@ export function buildStaticRouteGradients(color: string) {
 export function animateRoute(map: MapboxMap, color: string) {
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const cycleMs = 2600;
-  let frame = 0;
 
-  const draw = (time: number) => {
-    if (!map.getLayer(FLOW_LAYER_ID) || !map.getLayer(GLOW_LAYER_ID)) return;
+  // Gradient changes also reload route tiles. Give geometry updates priority.
+  const draw = () => {
+    const layer = map.getLayer(FLOW_LAYER_ID);
+    if (layer?.type !== 'line' || !map.isSourceLoaded(layer.source)) return;
     const { glow, core } = motion.matches
       ? buildStaticRouteGradients(color)
-      : buildRouteBeamGradients((time % cycleMs) / cycleMs, color);
+      : buildRouteBeamGradients((performance.now() % cycleMs) / cycleMs, color);
     map.setPaintProperty(GLOW_LAYER_ID, 'line-gradient', glow);
     map.setPaintProperty(FLOW_LAYER_ID, 'line-gradient', core);
-    if (!motion.matches) frame = requestAnimationFrame(draw);
+    if (motion.matches) map.off('render', draw);
   };
 
   const restart = () => {
-    cancelAnimationFrame(frame);
-    draw(performance.now());
+    map.on('render', draw);
+    map.triggerRepaint();
   };
   restart();
   motion.addEventListener('change', restart);
   return () => {
-    cancelAnimationFrame(frame);
+    map.off('render', draw);
     motion.removeEventListener('change', restart);
   };
 }

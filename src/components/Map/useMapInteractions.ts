@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import type { GeoJSONSource, Map as MapboxMap, MapMouseEvent, MapTouchEvent, Point } from 'mapbox-gl';
+import type { Map as MapboxMap, MapMouseEvent, MapTouchEvent, Point } from 'mapbox-gl';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { addWaypoint, moveWaypoint, selectMission, selectWaypoint } from '../../store/missionsSlice';
 import { setAddingWaypoint, setHoveredWaypoint } from '../../store/uiSlice';
@@ -13,6 +13,7 @@ import {
   WAYPOINTS_LAYER_ID,
   WAYPOINTS_SOURCE_ID,
 } from './mapLayers';
+import { useGeoJsonSource } from './useGeoJsonSource';
 
 const DRAG_THRESHOLD_PX = 4;
 const DOUBLE_CLICK_GUARD_MS = 350;
@@ -68,13 +69,13 @@ function usePlacement(map: ReadyMap, mission: Mission | undefined, isAddingWaypo
   const missionId = mission?.id;
   const lastWaypoint = mission?.waypoints.at(-1);
   const routeColor = mission?.color ?? DEFAULT_MISSION_COLOR;
+  const setPreview = useGeoJsonSource(map, PLACEMENT_PREVIEW_SOURCE_ID);
 
   useEffect(() => {
-    const source = map?.getSource<GeoJSONSource>(PLACEMENT_PREVIEW_SOURCE_ID);
     const cursor = isAddingWaypoint ? previewCursor?.coordinates : undefined;
-    source?.setData(buildPlacementPreviewGeoJson(lastWaypoint?.coordinates, cursor, routeColor));
+    setPreview(buildPlacementPreviewGeoJson(lastWaypoint?.coordinates, cursor, routeColor));
     if (!isAddingWaypoint || !lastWaypoint) setPreviewCursor(null);
-  }, [map, isAddingWaypoint, lastWaypoint, previewCursor, routeColor]);
+  }, [setPreview, isAddingWaypoint, lastWaypoint, previewCursor, routeColor]);
 
   const preview = useEffectEvent((event: MapMouseEvent) => {
     if (!lastWaypoint) return;
@@ -135,12 +136,12 @@ function useWaypointEditing(map: ReadyMap, mission: Mission | undefined, isAddin
   const missionId = mission?.id;
   const waypoints = mission?.waypoints ?? EMPTY_WAYPOINTS;
   const routeColor = mission?.color ?? DEFAULT_MISSION_COLOR;
+  const setWaypoints = useGeoJsonSource(map, WAYPOINTS_SOURCE_ID);
 
   // Drag previews update the source directly. Only the final position goes into Redux.
   const drawWaypoints = useEffectEvent((selectedId = selectedWaypointId, coordinates?: Coordinates) => {
-    const source = map?.getSource<GeoJSONSource>(WAYPOINTS_SOURCE_ID);
     const drag = selectedId && coordinates ? { id: selectedId, coordinates } : undefined;
-    source?.setData(buildWaypointsGeoJson(waypoints, routeColor, selectedId, hoveredWaypointId, drag));
+    setWaypoints(buildWaypointsGeoJson(waypoints, routeColor, selectedId, hoveredWaypointId, drag));
   });
 
   useEffect(() => {
