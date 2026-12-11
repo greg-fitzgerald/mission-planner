@@ -19,7 +19,16 @@ body,
   line-height: 1.4;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  color-scheme: dark;
+}
+
+::selection {
+  background-color: var(--accent-a4);
+  color: var(--gray-12);
+}
+
+input,
+textarea {
+  caret-color: var(--accent-9);
 }
 
 button,
@@ -73,11 +82,16 @@ button {
   margin: 0 -2px -4px 0;
 }
 
-/* Dark theme styling for Mapbox GL controls while preserving 4px radius & 10px edge padding */
+/* Theme-aware styling for Mapbox GL controls while preserving 4px radius & 10px edge padding */
 .mapboxgl-ctrl-group {
   background-color: var(--gray-2) !important;
   border-radius: var(--radius-default) !important;
   box-shadow: var(--shadow-panel) !important;
+}
+
+.mapboxgl-ctrl-group button {
+  width: var(--map-control-size) !important;
+  height: var(--map-control-size) !important;
 }
 
 .mapboxgl-ctrl-group button + button {
@@ -92,8 +106,13 @@ button {
   filter: invert(1) brightness(0.92);
 }
 
+:root[data-theme='light'] .mapboxgl-ctrl-group button .mapboxgl-ctrl-icon {
+  filter: none;
+  opacity: 0.85;
+}
+
 .mapboxgl-ctrl-scale {
-  background-color: rgba(25, 25, 27, 0.85) !important;
+  background-color: var(--control-surface) !important;
   border-color: var(--gray-8) !important;
   color: var(--gray-11) !important;
   border-radius: 0 0 var(--radius-default) var(--radius-default);
@@ -103,7 +122,7 @@ button {
 }
 
 .mapboxgl-ctrl-attrib {
-  background-color: rgba(25, 25, 27, 0.85) !important;
+  background-color: var(--control-surface) !important;
   color: var(--gray-11) !important;
 }
 
@@ -118,8 +137,13 @@ button {
 
 .mapboxgl-ctrl-attrib-button {
   background-color: transparent !important;
-  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg width='24' height='24' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg' fill-rule='evenodd' fill='%23eeeef0'%3E%3Cpath d='M4 10a6 6 0 1 0 12 0 6 6 0 1 0-12 0m5-3a1 1 0 1 0 2 0 1 1 0 1 0-2 0m0 3a1 1 0 1 1 2 0v3a1 1 0 1 1-2 0'/%3E%3C/svg%3E") !important;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg width='24' height='24' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg' fill-rule='evenodd' fill='%23f1f3f7'%3E%3Cpath d='M4 10a6 6 0 1 0 12 0 6 6 0 1 0-12 0m5-3a1 1 0 1 0 2 0 1 1 0 1 0-2 0m0 3a1 1 0 1 1 2 0v3a1 1 0 1 1-2 0'/%3E%3C/svg%3E") !important;
   opacity: 0.78;
+}
+
+:root[data-theme='light'] .mapboxgl-ctrl-attrib-button {
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg width='24' height='24' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg' fill-rule='evenodd' fill='%23161b24'%3E%3Cpath d='M4 10a6 6 0 1 0 12 0 6 6 0 1 0-12 0m5-3a1 1 0 1 0 2 0 1 1 0 1 0-2 0m0 3a1 1 0 1 1 2 0v3a1 1 0 1 1-2 0'/%3E%3C/svg%3E") !important;
+  opacity: 0.72;
 }
 
 .mapboxgl-ctrl-attrib-button:hover {
@@ -132,12 +156,37 @@ button {
 
 @media (max-width: 767px) {
   .mapboxgl-control-container {
-    transition: bottom var(--planner-transition-duration) ease;
+    inset-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+    transition: none;
   }
 
+  /* Mapbox groups the logo and attribution in its bottom-right corner on desktop. */
+  .mapboxgl-ctrl-bottom-right {
+    inset: var(--map-padding) var(--map-padding) auto;
+    max-width: none;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--map-padding);
+  }
+
+  .mapboxgl-ctrl-bottom-right > .mapboxgl-ctrl:has(.mapboxgl-ctrl-logo) {
+    order: -1;
+    margin: 0 auto 0 0;
+  }
+
+  .mapboxgl-ctrl-bottom-right a.mapboxgl-ctrl-logo,
+  .mapboxgl-ctrl-bottom-right .mapboxgl-ctrl-attrib.mapboxgl-compact,
   .mapboxgl-ctrl-bottom-right .mapboxgl-ctrl-attrib:not(.mapboxgl-compact) {
+    margin: 0;
+  }
+
+  .mapboxgl-ctrl-top-right {
+    top: auto;
+    bottom: 0;
+  }
+
+  .mapboxgl-ctrl-top-right .mapboxgl-ctrl {
     margin: 0 var(--map-padding) var(--map-padding) 0;
-    border-radius: var(--radius-default);
   }
 }
 

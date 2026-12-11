@@ -9,8 +9,8 @@ import {
   selectMission,
   selectWaypoint,
 } from '../../store/slices/missionsSlice';
-import { setAddingWaypoint, setHoveredWaypoint } from '../../store/slices/uiSlice';
-import { DEFAULT_MISSION_COLOR, type Coordinates, type Waypoint } from '../../types/mission';
+import { setAddingWaypoint, setBasemap, setHoveredWaypoint } from '../../store/slices/uiSlice';
+import { DEFAULT_MISSION_COLOR, type BasemapName, type Coordinates, type Waypoint } from '../../types/mission';
 import {
   formatDistance,
   getWaypointsBounds,
@@ -39,7 +39,6 @@ import {
   PLACEMENT_PREVIEW_SOURCE_ID,
   WAYPOINTS_LAYER_ID,
   WAYPOINTS_SOURCE_ID,
-  type BasemapName,
 } from './mapLayers';
 import styles from './MapView.module.css';
 
@@ -88,8 +87,9 @@ export function MapView() {
   const lastFittedMissionIdRef = useRef<string | null>(null);
   const lastPlacementClickRef = useRef<{ time: number; x: number; y: number } | null>(null);
 
-  const [basemap, setBasemap] = useState<BasemapName>('Satellite');
-  const basemapRef = useRef<BasemapName>('Satellite');
+  const basemap = useAppSelector((state) => state.ui.basemap);
+  const [basemapMenuSide, setBasemapMenuSide] = useState<'top' | 'bottom'>('bottom');
+  const basemapRef = useRef(basemap);
   const [isMapLoaded, setIsMapLoaded] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
   const [previewCursor, setPreviewCursor] = useState<PreviewCursor | null>(null);
@@ -160,7 +160,7 @@ export function MapView() {
 
     const map = new mapboxgl.Map({
       container: containerRef.current,
-      style: BASEMAP_STYLES.Satellite,
+      style: BASEMAP_STYLES[basemapRef.current],
       center: DEFAULT_CENTER,
       zoom: DEFAULT_ZOOM,
       attributionControl: true,
@@ -672,7 +672,7 @@ export function MapView() {
     const next = value as BasemapName;
     cancelDragRef.current?.();
     basemapRef.current = next;
-    setBasemap(next);
+    dispatch(setBasemap(next));
     setMapError(null);
     setIsMapLoaded(false);
     // Full reload fires style.load so all mission & preview layers are cleanly recreated.
@@ -701,7 +701,13 @@ export function MapView() {
   return (
     <section className={styles.mapWrapper} aria-label="Map">
       <div ref={containerRef} className={styles.mapCanvas} />
-      <Select.Root value={basemap} onValueChange={handleBasemapChange}>
+      <Select.Root
+        value={basemap}
+        onValueChange={handleBasemapChange}
+        onOpenChange={(open) => {
+          if (open) setBasemapMenuSide(window.matchMedia('(max-width: 767px)').matches ? 'top' : 'bottom');
+        }}
+      >
         <Select.Trigger className={styles.basemapTrigger} aria-label="Basemap">
           <Select.Value />
           <Select.Icon className={styles.basemapChevron}>
@@ -709,7 +715,7 @@ export function MapView() {
           </Select.Icon>
         </Select.Trigger>
         <Select.Portal>
-          <Select.Content className={styles.basemapMenu} position="popper" align="end" sideOffset={4}>
+          <Select.Content className={styles.basemapMenu} position="popper" side={basemapMenuSide} align="end" sideOffset={4}>
             <Select.Viewport className={styles.basemapViewport}>
               {Object.keys(BASEMAP_STYLES).map((name) => (
                 <Select.Item key={name} value={name} className={styles.basemapItem}>

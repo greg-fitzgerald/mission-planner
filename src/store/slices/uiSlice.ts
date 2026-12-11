@@ -1,5 +1,12 @@
 import { createSlice, isAnyOf, type PayloadAction } from '@reduxjs/toolkit';
-import type { DistanceUnit, Mission, MobileSheetHeight, Waypoint } from '../../types/mission';
+import type {
+  BasemapName,
+  DistanceUnit,
+  Mission,
+  MobileSheetHeight,
+  ThemeMode,
+  Waypoint,
+} from '../../types/mission';
 import { loadPersistedSettings } from '../../utils/storage';
 import {
   createMission,
@@ -26,6 +33,8 @@ export interface UiState {
   hoveredWaypointId: string | null;
   distanceUnit: DistanceUnit;
   autosave: boolean;
+  theme: ThemeMode;
+  basemap: BasemapName;
   mobileSheetHeight: MobileSheetHeight;
   toast: ToastMessage | null;
 }
@@ -38,6 +47,8 @@ const initialState: UiState = {
   hoveredWaypointId: null,
   distanceUnit: persistedSettings.distanceUnit,
   autosave: persistedSettings.autosave,
+  theme: persistedSettings.theme,
+  basemap: persistedSettings.basemap,
   mobileSheetHeight: 'half',
   toast: null,
 };
@@ -87,7 +98,17 @@ const uiSlice = createSlice({
     setAutosave(state, action: PayloadAction<boolean>) {
       state.autosave = action.payload;
     },
-    showToast(state, action: PayloadAction<{ message: string; undo?: UndoActionPayload }>) {
+    setTheme(state, action: PayloadAction<ThemeMode>) {
+      state.theme = action.payload;
+    },
+    setBasemap(state, action: PayloadAction<BasemapName>) {
+      state.basemap = action.payload;
+    },
+    showToast(state, action: PayloadAction<{ message: string; undo?: UndoActionPayload; isError?: boolean }>) {
+      // Preserve an active Undo toast instead of letting a plain info toast overwrite it.
+      if (!action.payload.undo && !action.payload.isError && state.toast?.undo) {
+        return;
+      }
       state.toast = {
         id: crypto.randomUUID(),
         message: action.payload.message,
@@ -119,9 +140,16 @@ const uiSlice = createSlice({
       })
       .addMatcher(
         isAnyOf(selectMission, createMission, removeMission),
-        (state) => {
+        (state, action) => {
           state.isAddingWaypoint = false;
           state.hoveredWaypointId = null;
+          if (
+            selectMission.match(action) &&
+            action.payload !== null &&
+            state.mobileSheetHeight === 'full'
+          ) {
+            state.mobileSheetHeight = 'half';
+          }
         },
       );
   },
@@ -137,6 +165,8 @@ export const {
   setHoveredWaypoint,
   setDistanceUnit,
   setAutosave,
+  setTheme,
+  setBasemap,
   showToast,
   dismissToast,
 } = uiSlice.actions;

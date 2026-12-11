@@ -1,96 +1,108 @@
 /*
- * Radix UI Custom Color Scale (Dark Mode Default)
- * Source: https://www.radix-ui.com/colors/custom?accent-dark=52CBFF
- * Accent: #52CBFF | Gray: #8B8D98 | Background: #111111
+ * Mission Planner Color System
+ * Soft Slate-Charcoal Dark Default + Crisp Daylight Light Theme
+ * Accent: #52CBFF (dark) / #0077B6 (light)
  */
 
 :root,
+:root[data-theme='dark'],
 .dark,
 .dark-theme {
-  /* Background */
-  --color-background: #111111;
+  color-scheme: dark;
+
+  /* Background & Translucent Surfaces */
+  --color-background: #1a1c21;
+  --panel-surface: rgba(34, 37, 43, 0.94);
+  --overlay-surface: rgba(34, 37, 43, 0.92);
+  --control-surface: rgba(34, 37, 43, 0.88);
+  --selected-badge-ink: #091318;
 
   /* Custom Accent Scale (#52CBFF) */
-  --accent-1: #04131b;
-  --accent-2: #071c25;
-  --accent-3: #002b40;
-  --accent-4: #003955;
-  --accent-5: #004768;
-  --accent-6: #00577d;
-  --accent-7: #006a95;
-  --accent-8: #0080b2;
+  --accent-1: #0c1922;
+  --accent-2: #102330;
+  --accent-3: #0d3247;
+  --accent-4: #0d405c;
+  --accent-5: #0e4e70;
+  --accent-6: #125f87;
+  --accent-7: #1973a1;
+  --accent-8: #248bc0;
   --accent-9: #52cbff;
-  --accent-10: #45c0f4;
-  --accent-11: #50cafe;
-  --accent-12: #b9f1ff;
+  --accent-10: #6fd5ff;
+  --accent-11: #7ad8ff;
+  --accent-12: #c9f3ff;
 
-  --accent-a1: #0040f90b;
-  --accent-a2: #0090f916;
-  --accent-a3: #0093fc33;
-  --accent-a4: #009dff49;
-  --accent-a5: #00a4fd5e;
-  --accent-a6: #00abff74;
-  --accent-a7: #00b0fe8e;
-  --accent-a8: #00b5ffad;
+  --accent-a1: rgba(82, 203, 255, 0.04);
+  --accent-a2: rgba(82, 203, 255, 0.08);
+  --accent-a3: rgba(82, 203, 255, 0.14);
+  --accent-a4: rgba(82, 203, 255, 0.22);
+  --accent-a5: rgba(82, 203, 255, 0.30);
+  --accent-a6: rgba(82, 203, 255, 0.42);
+  --accent-a7: rgba(82, 203, 255, 0.56);
+  --accent-a8: rgba(82, 203, 255, 0.72);
   --accent-a9: #52cbff;
-  --accent-a10: #47c8fef4;
-  --accent-a11: #50cbfffe;
-  --accent-a12: #b9f1ff;
+  --accent-a10: #6fd5ff;
+  --accent-a11: #7ad8ff;
+  --accent-a12: #c9f3ff;
 
-  --accent-contrast: #092531;
-  --accent-surface: #00273980;
+  --accent-contrast: #08202c;
+  --accent-surface: rgba(13, 50, 71, 0.55);
   --accent-indicator: #52cbff;
   --accent-track: #52cbff;
 
-  /* Neutral Gray Scale (#8B8D98 on #111111) */
-  --gray-1: #111113;
-  --gray-2: #19191b;
-  --gray-3: #222325;
-  --gray-4: #292a2e;
-  --gray-5: #303136;
-  --gray-6: #393a40;
-  --gray-7: #46484f;
-  --gray-8: #5f606a;
-  --gray-9: #6c6e79;
-  --gray-10: #797b86;
-  --gray-11: #b2b3bd;
-  --gray-12: #eeeef0;
+  /* Soft Slate-Charcoal Neutral Scale (WCAG AA compliant metadata on --gray-2) */
+  --gray-1: #1a1c21;
+  --gray-2: #22252b;
+  --gray-3: #2a2e36;
+  --gray-4: #323741;
+  --gray-5: #3b414d;
+  --gray-6: #464d5b;
+  --gray-7: #555e6e;
+  --gray-8: #6d7688;
+  --gray-9: #828b9d;
+  --gray-10: #9ba3b4;
+  --gray-11: #c3c9d6;
+  --gray-12: #f1f3f7;
 
-  --gray-a1: #1111bb03;
-  --gray-a2: #cbcbf90b;
-  --gray-a3: #d6e2f916;
-  --gray-a4: #d1d9f920;
-  --gray-a5: #d7ddfd28;
-  --gray-a6: #d9defc33;
-  --gray-a7: #dae2fd43;
-  --gray-a8: #e0e3fd60;
-  --gray-a9: #e0e4fd70;
-  --gray-a10: #e3e7fd7e;
-  --gray-a11: #eff0feb9;
-  --gray-a12: #fdfdffef;
+  --gray-a1: rgba(255, 255, 255, 0.02);
+  --gray-a2: rgba(220, 228, 245, 0.04);
+  --gray-a3: rgba(220, 228, 245, 0.08);
+  --gray-a4: rgba(220, 228, 245, 0.12);
+  --gray-a5: rgba(220, 228, 245, 0.16);
+  --gray-a6: rgba(220, 228, 245, 0.21);
+  --gray-a7: rgba(220, 228, 245, 0.28);
+  --gray-a8: rgba(220, 228, 245, 0.39);
+  --gray-a9: rgba(220, 228, 245, 0.49);
+  --gray-a10: rgba(220, 228, 245, 0.60);
+  --gray-a11: rgba(232, 237, 248, 0.78);
+  --gray-a12: rgba(246, 248, 252, 0.96);
 
   --gray-contrast: #ffffff;
-  --gray-surface: rgba(0, 0, 0, 0.05);
-  --gray-indicator: #6c6e79;
-  --gray-track: #6c6e79;
+  --gray-surface: rgba(255, 255, 255, 0.04);
+  --gray-indicator: #828b9d;
+  --gray-track: #828b9d;
 
-  /* Semantic Status Tokens (Radix Dark Green / Amber) */
-  --status-saved-bg: #132819;
-  --status-saved-border: #205731;
-  --status-saved-text: #3dd68c;
-  --status-saved-dot: #30a46c;
+  /* Semantic Status Tokens */
+  --status-neutral-bg: #2a2e36;
+  --status-neutral-border: #3b414d;
+  --status-neutral-text: #c3c9d6;
+  --status-neutral-dot: #828b9d;
 
-  --status-unsaved-bg: #302008;
-  --status-unsaved-border: #66420d;
-  --status-unsaved-text: #ffca16;
+  --status-saved-bg: #182e22;
+  --status-saved-border: #275d3d;
+  --status-saved-text: #4ee097;
+  --status-saved-dot: #34b876;
+
+  --status-unsaved-bg: #362712;
+  --status-unsaved-border: #704b14;
+  --status-unsaved-text: #ffd038;
   --status-unsaved-dot: #ffb224;
 
-  --status-danger-bg: rgba(255, 99, 105, 0.1);
-  --status-danger-bg-hover: rgba(255, 99, 105, 0.18);
-  --status-danger-border: rgba(255, 99, 105, 0.35);
-  --status-danger-border-hover: rgba(255, 99, 105, 0.55);
-  --status-danger-text: #ff9592;
-  --status-danger-text-hover: #ffd1d9;
+  --status-danger-bg: rgba(255, 107, 112, 0.12);
+  --status-danger-bg-hover: rgba(255, 107, 112, 0.22);
+  --status-danger-border: rgba(255, 107, 112, 0.38);
+  --status-danger-border-hover: rgba(255, 107, 112, 0.58);
+  --status-danger-text: #ff9c9a;
+  --status-danger-text-hover: #ffd6d9;
 
   /* Geometry & Layout Tokens
    * --radius-default (4px) and --map-padding (10px) match Mapbox GL JS control defaults.
@@ -98,17 +110,17 @@
   --radius-default: 4px;
   --radius-pill: 9999px;
   --map-padding: 10px;
+  --map-control-size: 30px;
   --header-height: 52px;
   --planner-width: 320px;
   --planner-collapsed-width: 52px;
-  --planner-mobile-collapsed-height: 54px;
+  --planner-mobile-collapsed-height: calc(54px + env(safe-area-inset-bottom));
   --planner-mobile-half-height: 44vh;
-  --planner-mobile-full-height: calc(100% - var(--map-padding) * 2);
   --planner-transition-duration: 160ms;
 
   /* Elevation */
-  --shadow-panel: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--gray-6);
-  --shadow-popover: 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--gray-6);
+  --shadow-panel: 0 8px 24px rgba(0, 0, 0, 0.30), 0 0 0 1px var(--gray-6);
+  --shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.38), 0 0 0 1px var(--gray-6);
 
   /* Typography */
   --font-sans: 'IBM Plex Sans', 'IBM Plex Sans Fallback', ui-sans-serif, system-ui, -apple-system,
@@ -116,72 +128,106 @@
   --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
 }
 
-@supports (color: color(display-p3 1 1 1)) {
-  @media (color-gamut: p3) {
-    :root,
-    .dark,
-    .dark-theme {
-      --accent-1: oklch(17.8% 0.0278 230);
-      --accent-2: oklch(21.4% 0.0331 230);
-      --accent-3: oklch(27% 0.0645 230);
-      --accent-4: oklch(32% 0.0854 230);
-      --accent-5: oklch(37% 0.0969 230);
-      --accent-6: oklch(42.4% 0.1065 230);
-      --accent-7: oklch(48.6% 0.1195 230);
-      --accent-8: oklch(55.7% 0.1401 230);
-      --accent-9: oklch(79.5% 0.1293 230);
-      --accent-10: oklch(76.2% 0.1293 230);
-      --accent-11: oklch(79.1% 0.1293 230);
-      --accent-12: oklch(92.8% 0.0682 230);
+:root[data-theme='light'],
+.light,
+.light-theme {
+  color-scheme: light;
 
-      --accent-a1: color(display-p3 0 0.2745 0.9961 / 0.038);
-      --accent-a2: color(display-p3 0 0.6078 1 / 0.08);
-      --accent-a3: color(display-p3 0.0078 0.5843 0.9961 / 0.19);
-      --accent-a4: color(display-p3 0.1255 0.6196 1 / 0.278);
-      --accent-a5: color(display-p3 0.1804 0.6588 1 / 0.353);
-      --accent-a6: color(display-p3 0.2275 0.6824 1 / 0.442);
-      --accent-a7: color(display-p3 0.2627 0.702 1 / 0.538);
-      --accent-a8: color(display-p3 0.2902 0.7137 1 / 0.66);
-      --accent-a9: color(display-p3 0.4627 0.8 1 / 0.979);
-      --accent-a10: color(display-p3 0.4392 0.7922 1 / 0.933);
-      --accent-a11: color(display-p3 0.4627 0.8 1 / 0.975);
-      --accent-a12: color(display-p3 0.7804 0.9451 1 / 0.992);
+  /* Background & Translucent Surfaces */
+  --color-background: #eef1f6;
+  --panel-surface: rgba(255, 255, 255, 0.94);
+  --overlay-surface: rgba(255, 255, 255, 0.94);
+  --control-surface: rgba(255, 255, 255, 0.90);
+  --selected-badge-ink: #091318;
 
-      --accent-contrast: #092531;
-      --accent-surface: color(display-p3 0.0275 0.1412 0.2196 / 0.5);
-      --accent-indicator: oklch(79.5% 0.1293 230);
-      --accent-track: oklch(79.5% 0.1293 230);
+  /* Accessible Sky-Blue Accent Scale for Light Surfaces */
+  --accent-1: #f5fbff;
+  --accent-2: #eaf6fe;
+  --accent-3: #d8effd;
+  --accent-4: #c2e5fb;
+  --accent-5: #a6d8f7;
+  --accent-6: #82c6ef;
+  --accent-7: #54aee3;
+  --accent-8: #1a91d2;
+  --accent-9: #0077b6;
+  --accent-10: #0369a1;
+  --accent-11: #075985;
+  --accent-12: #0c3b57;
 
-      --gray-1: oklch(17.8% 0.0042 277.7);
-      --gray-2: oklch(21.5% 0.004 277.7);
-      --gray-3: oklch(25.5% 0.0055 277.7);
-      --gray-4: oklch(28.4% 0.0075 277.7);
-      --gray-5: oklch(31.4% 0.0089 277.7);
-      --gray-6: oklch(35% 0.01 277.7);
-      --gray-7: oklch(40.2% 0.0121 277.7);
-      --gray-8: oklch(49.2% 0.0157 277.7);
-      --gray-9: oklch(54% 0.0167 277.7);
-      --gray-10: oklch(58.6% 0.0165 277.7);
-      --gray-11: oklch(77% 0.0138 277.7);
-      --gray-12: oklch(94.9% 0.0026 277.7);
+  --accent-a1: rgba(2, 132, 199, 0.04);
+  --accent-a2: rgba(2, 132, 199, 0.08);
+  --accent-a3: rgba(2, 132, 199, 0.12);
+  --accent-a4: rgba(2, 132, 199, 0.18);
+  --accent-a5: rgba(2, 132, 199, 0.25);
+  --accent-a6: rgba(2, 132, 199, 0.36);
+  --accent-a7: rgba(2, 132, 199, 0.50);
+  --accent-a8: rgba(2, 132, 199, 0.68);
+  --accent-a9: #0077b6;
+  --accent-a10: #0369a1;
+  --accent-a11: #075985;
+  --accent-a12: #0c3b57;
 
-      --gray-a1: color(display-p3 0.0667 0.0667 0.9412 / 0.009);
-      --gray-a2: color(display-p3 0.8 0.8 0.9804 / 0.043);
-      --gray-a3: color(display-p3 0.851 0.898 0.9882 / 0.085);
-      --gray-a4: color(display-p3 0.8392 0.8706 1 / 0.122);
-      --gray-a5: color(display-p3 0.8471 0.8745 1 / 0.156);
-      --gray-a6: color(display-p3 0.8784 0.898 1 / 0.194);
-      --gray-a7: color(display-p3 0.8745 0.9059 0.9961 / 0.257);
-      --gray-a8: color(display-p3 0.8941 0.9059 1 / 0.37);
-      --gray-a9: color(display-p3 0.8902 0.9098 1 / 0.433);
-      --gray-a10: color(display-p3 0.902 0.9176 1 / 0.488);
-      --gray-a11: color(display-p3 0.9451 0.949 1 / 0.719);
-      --gray-a12: color(display-p3 0.9922 0.9922 1 / 0.937);
+  --accent-contrast: #ffffff;
+  --accent-surface: rgba(216, 239, 253, 0.65);
+  --accent-indicator: #0077b6;
+  --accent-track: #0077b6;
 
-      --gray-contrast: #ffffff;
-      --gray-surface: color(display-p3 0 0 0 / 5%);
-      --gray-indicator: oklch(54% 0.0167 277.7);
-      --gray-track: oklch(54% 0.0167 277.7);
-    }
-  }
+  /* Crisp Cool-Slate Light Neutral Scale */
+  --gray-1: #f3f5f8;
+  --gray-2: #ffffff;
+  --gray-3: #eef1f5;
+  --gray-4: #e4e8ef;
+  --gray-5: #d9dfe8;
+  --gray-6: #cbd2de;
+  --gray-7: #b4bece;
+  --gray-8: #8d97aa;
+  --gray-9: #687387;
+  --gray-10: #556074;
+  --gray-11: #3b4456;
+  --gray-12: #161b24;
+
+  --gray-a1: rgba(22, 27, 36, 0.02);
+  --gray-a2: rgba(22, 27, 36, 0.04);
+  --gray-a3: rgba(22, 27, 36, 0.07);
+  --gray-a4: rgba(22, 27, 36, 0.10);
+  --gray-a5: rgba(22, 27, 36, 0.14);
+  --gray-a6: rgba(22, 27, 36, 0.20);
+  --gray-a7: rgba(22, 27, 36, 0.28);
+  --gray-a8: rgba(22, 27, 36, 0.42);
+  --gray-a9: rgba(22, 27, 36, 0.56);
+  --gray-a10: rgba(22, 27, 36, 0.66);
+  --gray-a11: rgba(22, 27, 36, 0.78);
+  --gray-a12: rgba(22, 27, 36, 0.94);
+
+  --gray-contrast: #ffffff;
+  --gray-surface: rgba(22, 27, 36, 0.03);
+  --gray-indicator: #687387;
+  --gray-track: #687387;
+
+  /* Semantic Status Tokens (Light) */
+  --status-neutral-bg: #eef1f5;
+  --status-neutral-border: #d4dbe6;
+  --status-neutral-text: #4b5568;
+  --status-neutral-dot: #7c879b;
+
+  --status-saved-bg: #eaf8f0;
+  --status-saved-border: #a7dfc0;
+  --status-saved-text: #156d42;
+  --status-saved-dot: #20965b;
+
+  --status-unsaved-bg: #fef5e1;
+  --status-unsaved-border: #f0ca75;
+  --status-unsaved-text: #8c5206;
+  --status-unsaved-dot: #d98207;
+
+  --status-danger-bg: rgba(220, 38, 38, 0.07);
+  --status-danger-bg-hover: rgba(220, 38, 38, 0.14);
+  --status-danger-border: rgba(220, 38, 38, 0.28);
+  --status-danger-border-hover: rgba(220, 38, 38, 0.46);
+  --status-danger-text: #b91c1c;
+  --status-danger-text-hover: #991b1b;
+
+  /* Elevation (Light) */
+  --shadow-panel: 0 6px 20px rgba(15, 23, 42, 0.12), 0 0 0 1px var(--gray-6);
+  --shadow-popover: 0 10px 28px rgba(15, 23, 42, 0.16), 0 0 0 1px var(--gray-6);
 }

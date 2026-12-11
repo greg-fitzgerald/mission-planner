@@ -7,9 +7,8 @@
   display: flex;
   flex-direction: column;
   border-radius: var(--radius-default);
-  background-color: rgba(25, 25, 27, 0.94);
-  border: 1px solid var(--gray-6);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  background-color: var(--panel-surface);
+  box-shadow: var(--shadow-panel);
   backdrop-filter: blur(10px);
   z-index: 10;
   transition: width var(--planner-transition-duration) ease;
@@ -25,8 +24,8 @@
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: 18px;
-  padding: 6px 0 4px;
+  height: 28px;
+  padding: 10px 0 6px;
   border: none;
   background: transparent;
   cursor: grab;
@@ -170,7 +169,8 @@
   color: var(--gray-12);
   font-size: 14px;
   font-weight: 600;
-  outline: none;
+  outline: 2px solid transparent;
+  box-shadow: 0 0 0 2px var(--accent-a5);
 }
 
 .countBadge,
@@ -210,6 +210,14 @@
 .iconButton:hover:not(:disabled) {
   background-color: var(--gray-4);
   color: var(--gray-12);
+}
+
+.desktopOnlyIcon {
+  display: block;
+}
+
+.mobileOnlyIcon {
+  display: none;
 }
 
 .iconButton:disabled {
@@ -278,10 +286,22 @@
   overflow: hidden;
 }
 
+/* Keep Add beside the list until the panel runs out of room. */
+.bodyPane:has(> .panelFooter) > .scrollRoot {
+  flex: 0 1 auto;
+}
+
 .scrollViewport {
   width: 100%;
   height: 100%;
   padding: 10px;
+}
+
+.scrollViewport > div {
+  min-height: 100%;
+  /* This list scrolls vertically. Radix's inline table otherwise grows to the longest name. */
+  display: flex !important;
+  flex-direction: column;
 }
 
 .panelCollapsed .scrollViewport {
@@ -303,25 +323,26 @@
 }
 
 .emptyState {
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 36px 16px;
-  gap: 10px;
+  padding: 28px 16px 40px;
+  gap: 8px;
 }
 
-.emptyIcon {
+.emptyHeading {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  border-radius: var(--radius-default);
-  background-color: var(--gray-3);
-  border: 1px solid var(--gray-6);
-  color: var(--gray-11);
+  gap: 8px;
+  color: var(--gray-12);
+}
+
+.emptyGlyph {
+  color: var(--accent-11);
+  flex-shrink: 0;
 }
 
 .emptyTitle {
@@ -336,14 +357,14 @@
 .emptyDescription {
   margin: 0;
   font-size: 12px;
-  color: var(--gray-11);
-  max-width: 220px;
+  color: var(--gray-10);
+  max-width: 224px;
   line-height: 1.5;
   text-wrap: pretty;
 }
 
 .primaryButton {
-  margin-top: 4px;
+  margin-top: 6px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -366,6 +387,11 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.panelFooter {
+  padding: 0 10px 10px;
+  flex-shrink: 0;
 }
 
 .listAddButton {
@@ -479,12 +505,17 @@
   opacity: 0.25;
 }
 
+.row:has(.rowSelectButton:focus-visible) {
+  outline: 2px solid var(--accent-8);
+  outline-offset: -2px;
+}
+
 .markerSlot {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
+  width: 22px;
   align-self: stretch;
   flex-shrink: 0;
 }
@@ -492,10 +523,10 @@
 .list[data-connectors='true'] .row:not(:last-child) .markerSlot::after {
   content: '';
   position: absolute;
-  top: calc(50% + 9px);
+  top: calc(50% + 12px);
   left: 50%;
   transform: translateX(-50%);
-  height: calc(100% - 14px);
+  height: calc(100% - 18px);
   border-left: 1.5px dashed var(--gray-7);
   pointer-events: none;
   transition: opacity 120ms ease;
@@ -503,6 +534,43 @@
 
 .row[data-dragging='true'] .markerSlot::after {
   opacity: 0;
+}
+
+.waypointBadge {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--marker-color, var(--accent-9));
+  background-color: var(--gray-2);
+  color: var(--gray-12);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  flex-shrink: 0;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+.row[data-hovered='true'] .waypointBadge {
+  transform: scale(1.08);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--marker-color, var(--accent-9)) 28%, transparent);
+}
+
+.row[data-selected='true'] .waypointBadge {
+  background-color: var(--marker-color, var(--accent-9));
+  border-color: var(--gray-12);
+  color: var(--selected-badge-ink);
 }
 
 .markerButton {
@@ -619,12 +687,6 @@
   outline: none;
 }
 
-.rowSelectButton:focus-visible::after {
-  outline: 2px solid var(--accent-8);
-  outline-offset: -1px;
-  border-radius: var(--radius-default);
-}
-
 .rowSelectButton::after {
   content: '';
   position: absolute;
@@ -678,7 +740,8 @@
   color: var(--gray-12);
   font-size: 13px;
   font-weight: 500;
-  outline: none;
+  outline: 2px solid transparent;
+  box-shadow: 0 0 0 2px var(--accent-a5);
 }
 
 .rowMeta {
@@ -689,6 +752,10 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.list[data-connectors='true'] .rowMeta {
+  white-space: normal;
 }
 
 .rowActions {
@@ -723,7 +790,12 @@
 }
 
 .removeButton {
-  margin-left: 2px;
+  margin-left: 6px;
+}
+
+.removeButton:hover:not(:disabled) {
+  background-color: var(--status-danger-bg-hover);
+  color: var(--status-danger-text);
 }
 
 .railList {
@@ -734,6 +806,7 @@
 }
 
 .railMissionButton {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -741,24 +814,29 @@
   height: 34px;
   padding: 0;
   border-radius: var(--radius-default);
-  border: 1px solid var(--gray-5);
+  border: 1px solid var(--gray-6);
   background-color: var(--gray-3);
-  color: var(--gray-11);
+  color: var(--gray-12);
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
 .railMissionButton:hover {
   background-color: var(--gray-4);
-  color: var(--gray-12);
+  border-color: var(--marker-color, var(--gray-7));
 }
 
-.railMissionActive {
-  background-color: var(--accent-3);
-  border-color: var(--accent-7);
-  color: var(--accent-11);
+.railMissionDot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--marker-color, var(--accent-9));
 }
 
 .railWaypointList {
@@ -821,7 +899,7 @@
 .railWaypointButton[data-selected='true'] {
   background-color: var(--marker-color, var(--accent-9));
   border-color: var(--gray-12);
-  color: #091318;
+  color: var(--selected-badge-ink);
 }
 
 .railAddButton {
@@ -848,6 +926,33 @@
   color: var(--gray-12);
 }
 
+@media (pointer: coarse) {
+  .dragHandle {
+    display: none;
+  }
+
+  .rowActionButton {
+    width: 30px;
+    height: 30px;
+  }
+
+  .renameButton,
+  .headerRenameButton {
+    width: 28px;
+    height: 28px;
+  }
+
+  .swatchGrid {
+    grid-template-columns: repeat(4, 28px);
+    gap: 8px;
+  }
+
+  .colorSwatch {
+    width: 28px;
+    height: 28px;
+  }
+}
+
 @media (hover: none) {
   .renameButton,
   .headerRenameButton {
@@ -856,17 +961,28 @@
 }
 
 @media (max-width: 767px) {
+  .desktopOnlyIcon {
+    display: none;
+  }
+
+  .mobileOnlyIcon {
+    display: block;
+  }
+
   .sheetHandle {
     display: flex;
   }
 
+  .panel[data-mobile-sheet='collapsed'] .panelFooter {
+    display: none;
+  }
+
   .panel {
-    top: auto;
-    left: var(--map-padding);
-    right: var(--map-padding);
-    bottom: var(--map-padding);
+    inset: auto 0 0;
     width: auto;
     height: var(--planner-mobile-half-height);
+    border-radius: var(--radius-default) var(--radius-default) 0 0;
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     transition: height var(--planner-transition-duration) ease;
   }
 
@@ -881,7 +997,7 @@
   }
 
   .panel[data-mobile-sheet='full'] {
-    height: var(--planner-mobile-full-height);
+    height: 100%;
   }
 
   .panel[data-sheet-dragging='true'] {
@@ -899,6 +1015,11 @@
     justify-content: space-between;
     min-height: 34px;
     padding: 0 10px 4px;
+  }
+
+  .panel[data-mobile-sheet='collapsed'] .sheetHandle {
+    height: 20px;
+    padding: 6px 0;
   }
 
   .panel[data-mobile-sheet='collapsed'] .separator,

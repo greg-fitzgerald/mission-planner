@@ -1,11 +1,11 @@
 .header {
-  height: var(--header-height);
+  height: calc(var(--header-height) + env(safe-area-inset-top));
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 14px;
+  padding: env(safe-area-inset-top) max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
   background-color: var(--gray-2);
   border-bottom: 1px solid var(--gray-5);
   z-index: 20;
@@ -19,9 +19,9 @@
 
 .title {
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
   color: var(--gray-12);
   white-space: nowrap;
   overflow: hidden;
@@ -35,29 +35,27 @@
   flex-shrink: 0;
 }
 
-.statusPill {
+.saveStatus {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   height: 28px;
-  padding: 0 10px;
-  border-radius: var(--radius-pill);
+  margin-inline-end: 4px;
   font-size: 12px;
   font-weight: 500;
-  border: 1px solid transparent;
   user-select: none;
   cursor: default;
 }
 
+.statusNeutral {
+  color: var(--status-neutral-text);
+}
+
 .statusSaved {
-  background-color: var(--status-saved-bg);
-  border-color: var(--status-saved-border);
   color: var(--status-saved-text);
 }
 
 .statusUnsaved {
-  background-color: var(--status-unsaved-bg);
-  border-color: var(--status-unsaved-border);
   color: var(--status-unsaved-text);
 }
 
@@ -68,14 +66,33 @@
   flex-shrink: 0;
 }
 
+.statusNeutral .statusDot {
+  background-color: var(--status-neutral-dot);
+}
+
 .statusSaved .statusDot {
   background-color: var(--status-saved-dot);
-  box-shadow: 0 0 8px var(--status-saved-dot);
 }
 
 .statusUnsaved .statusDot {
   background-color: var(--status-unsaved-dot);
-  box-shadow: 0 0 8px var(--status-unsaved-dot);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .statusUnsaved .statusDot {
+    animation: unsavedDotPulse 2.4s ease-in-out infinite;
+  }
+}
+
+@keyframes unsavedDotPulse {
+  50% {
+    transform: scale(1.3);
+    opacity: 0.65;
+  }
+}
+
+.statusLabelCompact {
+  display: none;
 }
 
 .saveButton {
@@ -196,7 +213,7 @@
 }
 
 .segmentedButton {
-  min-width: 38px;
+  min-width: 44px;
   height: 24px;
   padding: 0 8px;
   border: none;
@@ -205,7 +222,6 @@
   color: var(--gray-10);
   font-size: 12px;
   font-weight: 600;
-  font-family: var(--font-mono);
   transition: background-color 120ms ease, color 120ms ease;
 }
 
@@ -277,14 +293,14 @@
 .discardButton:disabled {
   background-color: var(--gray-3);
   border-color: var(--gray-5);
-  color: var(--gray-8);
+  color: var(--gray-9);
   cursor: default;
 }
 
 @media (max-width: 520px) {
   .header {
     gap: 8px;
-    padding: 0 10px;
+    padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right));
   }
 
   .brand {
@@ -292,14 +308,14 @@
   }
 
   .title {
-    font-size: 14px;
+    font-size: 15px;
   }
 
   .actions {
     gap: 6px;
   }
 
-  .statusLabel {
+  .statusLabelFull {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -311,8 +327,12 @@
     border: 0;
   }
 
-  .statusPill {
-    padding: 0 8px;
+  .statusLabelCompact {
+    display: inline;
+  }
+
+  .saveStatus {
+    font-size: 11px;
   }
 
   .saveButton {

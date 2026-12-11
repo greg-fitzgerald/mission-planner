@@ -10,6 +10,8 @@ import {
   AddLarge,
   ArrowLeft,
   CenterCircle,
+  ChevronDown,
+  ChevronUp,
   Edit,
   FlowData,
   MapIdentify,
@@ -44,7 +46,12 @@ import {
   type Mission,
   type MobileSheetHeight,
 } from '../../types/mission';
-import { calculateRouteDistanceKm, formatDistance, formatSavedTime } from '../../utils/geo';
+import {
+  calculateRouteDistanceKm,
+  formatDistance,
+  formatSavedTime,
+  haversineDistanceKm,
+} from '../../utils/geo';
 import { PlannerList, RouteColorPicker } from './PlannerList';
 import styles from './MissionPlanner.module.css';
 
@@ -165,10 +172,26 @@ export function MissionPlanner() {
     pointerId: number;
     startY: number;
     startHeight: number;
+    collapsedHeight: number;
     moved: boolean;
   } | null>(null);
   const suppressSheetClickRef = useRef(false);
   const [dragHeightPx, setDragHeightPx] = useState<number | null>(null);
+
+  // Keep the map controls at the sheet edge during both dragging and snapping.
+  useEffect(() => {
+    const panel = panelRef.current;
+    const workspace = panel?.parentElement;
+    if (!panel || !workspace) return;
+    const observer = new ResizeObserver(() => {
+      workspace.style.setProperty('--sheet-height', `${panel.offsetHeight}px`);
+    });
+    observer.observe(panel, { box: 'border-box' });
+    return () => {
+      observer.disconnect();
+      workspace.style.removeProperty('--sheet-height');
+    };
+  }, []);
 
   const handleSheetPointerDown = (e: PointerEvent<HTMLButtonElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -179,6 +202,7 @@ export function MissionPlanner() {
       pointerId: e.pointerId,
       startY: e.clientY,
       startHeight: panelEl.getBoundingClientRect().height,
+      collapsedHeight: SHEET_COLLAPSED_HEIGHT_PX + parseFloat(getComputedStyle(panelEl).paddingBottom),
       moved: false,
     };
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -192,10 +216,9 @@ export function MissionPlanner() {
     if (!drag.moved && Math.abs(deltaY) < SHEET_DRAG_THRESHOLD_PX) return;
 
     drag.moved = true;
-    const parentHeight = panelRef.current?.parentElement?.clientHeight ?? window.innerHeight;
-    const maxHeight = Math.max(SHEET_COLLAPSED_HEIGHT_PX, parentHeight - 20);
+    const maxHeight = panelRef.current?.parentElement?.clientHeight ?? window.innerHeight;
     const nextHeight = Math.max(
-      SHEET_COLLAPSED_HEIGHT_PX,
+      drag.collapsedHeight,
       Math.min(maxHeight, drag.startHeight + deltaY),
     );
     setDragHeightPx(nextHeight);
@@ -217,11 +240,10 @@ export function MissionPlanner() {
     if (cancelled) return;
 
     const deltaY = drag.startY - e.clientY;
-    const parentHeight = panelRef.current?.parentElement?.clientHeight ?? window.innerHeight;
-    const fullHeight = Math.max(SHEET_COLLAPSED_HEIGHT_PX + 120, parentHeight - 20);
+    const fullHeight = panelRef.current?.parentElement?.clientHeight ?? window.innerHeight;
     const halfHeight = Math.min(fullHeight - 40, Math.round(window.innerHeight * 0.44));
     const finalHeight = Math.max(
-      SHEET_COLLAPSED_HEIGHT_PX,
+      drag.collapsedHeight,
       Math.min(fullHeight, drag.startHeight + deltaY),
     );
 
@@ -233,14 +255,14 @@ export function MissionPlanner() {
         nextSheet = 'half';
       }
     } else if (deltaY <= -SHEET_SNAP_DELTA_PX) {
-      if (finalHeight <= (SHEET_COLLAPSED_HEIGHT_PX + halfHeight) / 2 || mobileSheetHeight === 'half') {
+      if (finalHeight <= (drag.collapsedHeight + halfHeight) / 2 || mobileSheetHeight === 'half') {
         nextSheet = 'collapsed';
       } else {
         nextSheet = 'half';
       }
     } else {
       const candidates: Array<{ height: MobileSheetHeight; px: number }> = [
-        { height: 'collapsed', px: SHEET_COLLAPSED_HEIGHT_PX },
+        { height: 'collapsed', px: drag.collapsedHeight },
         { height: 'half', px: halfHeight },
         { height: 'full', px: fullHeight },
       ];
@@ -346,12 +368,20 @@ export function MissionPlanner() {
     ? formatDistance(calculateRouteDistanceKm(activeDetailMission.waypoints), distanceUnit)
     : null;
 
-  const waypointItems = (activeDetailMission?.waypoints ?? []).map((wp) => ({
-    id: wp.id,
-    title: wp.name,
-    meta: `${wp.coordinates.lat.toFixed(3)}, ${wp.coordinates.lng.toFixed(3)}`,
-    color: activeMissionColor,
-  }));
+  const activeWaypoints = activeDetailMission?.waypoints ?? [];
+  const waypointItems = activeWaypoints.map((wp, index) => {
+    const coords = `${wp.coordinates.lat.toFixed(4)}, ${wp.coordinates.lng.toFixed(4)}`;
+    const previous = activeWaypoints[index - 1];
+    const legDistance = previous && haversineDistanceKm(previous.coordinates, wp.coordinates);
+    const legLabel = legDistance === undefined ? '' :
+      ` ·\u00a0+${formatDistance(legDistance, distanceUnit).replace(' ', '\u00a0')}`;
+    return {
+      id: wp.id,
+      title: wp.name,
+      meta: `${coords}${legLabel}`,
+      color: activeMissionColor,
+    };
+  });
 
   return (
     <aside
@@ -422,6 +452,7 @@ export function MissionPlanner() {
                     <input
                       ref={headerInputRef}
                       type="text"
+                      maxLength={80}
                       className={styles.headerRenameInput}
                       value={headerDraft}
                       aria-label="Rename mission"
@@ -487,7 +518,8 @@ export function MissionPlanner() {
                 onClick={() => dispatch(togglePlannerCollapsed())}
                 aria-label="Collapse mission planner"
               >
-                <SidePanelClose size={16} aria-hidden="true" />
+                <SidePanelClose size={16} className={styles.desktopOnlyIcon} aria-hidden="true" />
+                <ChevronDown size={16} className={styles.mobileOnlyIcon} aria-hidden="true" />
               </button>
             </Tip>
           </>
@@ -504,7 +536,8 @@ export function MissionPlanner() {
                   onClick={() => dispatch(togglePlannerCollapsed())}
                   aria-label="Expand mission planner"
                 >
-                  <SidePanelOpen size={16} aria-hidden="true" />
+                  <SidePanelOpen size={16} className={styles.desktopOnlyIcon} aria-hidden="true" />
+                  <ChevronUp size={16} className={styles.mobileOnlyIcon} aria-hidden="true" />
                 </button>
               </Tip>
             </div>
@@ -562,6 +595,12 @@ export function MissionPlanner() {
                                   dispatch(setHoveredWaypoint(null));
                                 }
                               }}
+                              onFocus={() => dispatch(setHoveredWaypoint(wp.id))}
+                              onBlur={() => {
+                                if (hoveredWaypointId === wp.id) {
+                                  dispatch(setHoveredWaypoint(null));
+                                }
+                              }}
                               onClick={() =>
                                 dispatch(selectWaypoint(isSelected ? null : wp.id))
                               }
@@ -583,13 +622,19 @@ export function MissionPlanner() {
                   <button
                     type="button"
                     className={styles.railMissionButton}
+                    style={
+                      {
+                        '--marker-color': mission.color ?? DEFAULT_MISSION_COLOR,
+                      } as CSSProperties
+                    }
                     onClick={() => {
                       dispatch(selectMission(mission.id));
                       dispatch(togglePlannerCollapsed());
                     }}
                     aria-label={mission.name}
                   >
-                    {index + 1}
+                    <span className={styles.railMissionDot} aria-hidden="true" />
+                    <span>{index + 1}</span>
                   </button>
                 </Tip>
               ))
@@ -607,10 +652,10 @@ export function MissionPlanner() {
             <PlannerScrollArea>
               {missionItems.length === 0 ? (
                 <div className={styles.emptyState}>
-                  <span className={styles.emptyIcon} aria-hidden="true">
-                    <FlowData size={20} />
-                  </span>
-                  <h3 className={styles.emptyTitle}>No missions yet</h3>
+                  <div className={styles.emptyHeading}>
+                    <FlowData size={18} className={styles.emptyGlyph} aria-hidden="true" />
+                    <h3 className={styles.emptyTitle}>No missions yet</h3>
+                  </div>
                   <p className={styles.emptyDescription}>
                     Create a mission to begin planning waypoints on the map.
                   </p>
@@ -637,17 +682,21 @@ export function MissionPlanner() {
                     }
                     onRemove={handleRemoveMission}
                   />
-                  <button
-                    type="button"
-                    className={styles.listAddButton}
-                    onClick={() => dispatch(createMission())}
-                  >
-                    <AddLarge size={14} aria-hidden="true" />
-                    <span>Add mission</span>
-                  </button>
                 </div>
               )}
             </PlannerScrollArea>
+            {missionItems.length > 0 && (
+              <div className={styles.panelFooter}>
+                <button
+                  type="button"
+                  className={styles.listAddButton}
+                  onClick={() => dispatch(createMission())}
+                >
+                  <AddLarge size={14} aria-hidden="true" />
+                  <span>Add mission</span>
+                </button>
+              </div>
+            )}
           </div>
 
           <div
@@ -659,14 +708,14 @@ export function MissionPlanner() {
               {activeDetailMission &&
                 (waypointItems.length === 0 ? (
                   <div className={styles.emptyState}>
-                    <span className={styles.emptyIcon} aria-hidden="true">
-                      <CenterCircle size={20} />
-                    </span>
-                    <h3 className={styles.emptyTitle}>No waypoints yet</h3>
+                    <div className={styles.emptyHeading}>
+                      <CenterCircle size={18} className={styles.emptyGlyph} aria-hidden="true" />
+                      <h3 className={styles.emptyTitle}>No waypoints yet</h3>
+                    </div>
                     <p className={styles.emptyDescription}>
                       {isAddingWaypoint
                         ? 'Click anywhere on the map to drop a waypoint.'
-                        : 'Click Add Waypoint, then click on the map to drop points.'}
+                        : 'Click Add waypoint, then click on the map to drop points.'}
                     </p>
                     <button
                       type="button"
@@ -703,21 +752,25 @@ export function MissionPlanner() {
                       }}
                       onRemove={handleRemoveWaypoint}
                     />
-                    <button
-                      type="button"
-                      className={`${styles.listAddButton} ${
-                        isAddingWaypoint ? styles.listAddButtonActive : ''
-                      }`}
-                      onClick={() => dispatch(toggleAddingWaypoint())}
-                      aria-pressed={isAddingWaypoint}
-                      title={isAddingWaypoint ? 'Done adding waypoints (Esc)' : 'Add waypoint'}
-                    >
-                      <MapIdentify size={14} aria-hidden="true" />
-                      <span>{isAddingWaypoint ? 'Done adding' : 'Add waypoint'}</span>
-                    </button>
                   </div>
                 ))}
             </PlannerScrollArea>
+            {activeDetailMission && waypointItems.length > 0 && (
+              <div className={styles.panelFooter}>
+                <button
+                  type="button"
+                  className={`${styles.listAddButton} ${
+                    isAddingWaypoint ? styles.listAddButtonActive : ''
+                  }`}
+                  onClick={() => dispatch(toggleAddingWaypoint())}
+                  aria-pressed={isAddingWaypoint}
+                  title={isAddingWaypoint ? 'Done adding waypoints (Esc)' : 'Add waypoint'}
+                >
+                  <MapIdentify size={14} aria-hidden="true" />
+                  <span>{isAddingWaypoint ? 'Done adding' : 'Add waypoint'}</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

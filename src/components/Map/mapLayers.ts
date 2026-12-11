@@ -6,6 +6,7 @@ import type {
 } from 'mapbox-gl';
 import {
   DEFAULT_MISSION_COLOR,
+  type BasemapName,
   type Coordinates,
   type Mission,
   type MobileSheetHeight,
@@ -19,8 +20,7 @@ export const BASEMAP_STYLES = {
   Satellite: 'mapbox://styles/mapbox/satellite-streets-v12',
   Dark: 'mapbox://styles/mapbox/dark-v11',
   Light: 'mapbox://styles/mapbox/light-v11',
-} as const;
-export type BasemapName = keyof typeof BASEMAP_STYLES;
+} as const satisfies Record<BasemapName, string>;
 
 const SATELLITE_KEPT_LABEL_IDS = new Set([
   'continent-label',
@@ -583,11 +583,11 @@ export function getFitPadding(
     return { top: vertical, bottom: vertical, left, right };
   }
 
-  let sheetPx = 64; // --planner-mobile-collapsed-height (54px) + --map-padding (10px)
+  let sheetPx = 54;
   if (mobileSheetHeight === 'half') {
-    sheetPx = Math.round(height * 0.44) + 10;
+    sheetPx = Math.round(window.innerHeight * 0.44);
   } else if (mobileSheetHeight === 'full') {
-    sheetPx = Math.round(height * 0.85) + 10;
+    sheetPx = height;
   }
   const top = 64;
   const bottom = Math.min(sheetPx + 48, Math.max(48, height - top - 100));

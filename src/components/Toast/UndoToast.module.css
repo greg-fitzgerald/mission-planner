@@ -97,7 +97,7 @@
 
 @media (max-width: 767px) {
   .toastRegion {
-    bottom: calc(var(--map-inset-bottom, 0px) + var(--map-padding) + 34px);
+    bottom: var(--toast-inset-bottom, calc(var(--map-inset-bottom, 0px) + var(--map-padding) + 34px));
   }
 
   .message {

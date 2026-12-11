@@ -20,6 +20,10 @@ export interface Mission {
 
 export type DistanceUnit = 'mi' | 'km';
 
+export type ThemeMode = 'dark' | 'light';
+
+export type BasemapName = 'Dark' | 'Light' | 'Satellite';
+
 export type MobileSheetHeight = 'collapsed' | 'half' | 'full';
 
 export const DEFAULT_MISSION_COLOR = '#52cbff';
