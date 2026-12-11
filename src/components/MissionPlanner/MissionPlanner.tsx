@@ -17,6 +17,7 @@ import {
   reorderMission,
   reorderWaypoint,
   selectMission,
+  selectWaypoint,
 } from '../../store/slices/missionsSlice';
 import { toggleAddingWaypoint, togglePlannerCollapsed } from '../../store/slices/uiSlice';
 import type { Mission } from '../../types/mission';
@@ -59,6 +60,7 @@ export function MissionPlanner() {
   const dispatch = useAppDispatch();
   const missions = useAppSelector((state) => state.missions.items);
   const selectedMissionId = useAppSelector((state) => state.missions.selectedMissionId);
+  const selectedWaypointId = useAppSelector((state) => state.missions.selectedWaypointId);
   const isCollapsed = useAppSelector((state) => state.ui.isPlannerCollapsed);
   const isAddingWaypoint = useAppSelector((state) => state.ui.isAddingWaypoint);
 
@@ -290,6 +292,10 @@ export function MissionPlanner() {
                   <PlannerList
                     key={activeDetailMission.id}
                     items={waypointItems}
+                    selectedId={selectedWaypointId}
+                    onSelect={(id) =>
+                      dispatch(selectWaypoint(id === selectedWaypointId ? null : id))
+                    }
                     onReorder={(fromIndex, toIndex) => {
                       if (selectedMission) {
                         dispatch(
