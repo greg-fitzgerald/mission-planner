@@ -10,6 +10,73 @@
   height: 100%;
 }
 
+.basemapTrigger {
+  position: absolute;
+  top: var(--map-padding);
+  right: calc(var(--map-padding) * 2 + 32px);
+  z-index: 15;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 96px;
+  height: 32px;
+  padding: 0 12px 0 10px;
+  border: 0;
+  border-radius: var(--radius-default);
+  background-color: var(--gray-2);
+  color: var(--gray-12);
+  box-shadow: var(--shadow-panel);
+  font: 500 12px/1 var(--font-sans);
+  cursor: pointer;
+  user-select: none;
+}
+
+.basemapChevron {
+  display: inline-flex;
+  color: var(--gray-11);
+}
+
+.basemapTrigger[data-state='open'] .basemapChevron {
+  transform: rotate(180deg);
+}
+
+.basemapMenu {
+  width: var(--radix-select-trigger-width);
+  overflow: hidden;
+  border-radius: var(--radius-default);
+  background-color: var(--gray-2);
+  border: 1px solid var(--gray-6);
+  box-shadow: var(--shadow-popover);
+  z-index: 60;
+}
+
+.basemapViewport {
+  padding: 3px;
+}
+
+.basemapItem {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 3px;
+  color: var(--gray-11);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+}
+
+.basemapItem[data-highlighted] {
+  background-color: var(--gray-3);
+  color: var(--gray-12);
+}
+
+.basemapItem[data-state='checked'] {
+  color: var(--accent-11);
+}
+
 .fallback {
   position: relative;
   width: 100%;
@@ -101,7 +168,7 @@
 
 .errorBanner {
   position: absolute;
-  top: var(--map-padding);
+  top: calc(var(--map-padding) * 2 + 32px);
   right: calc(var(--map-padding) * 2 + 32px);
   max-width: calc(100% - var(--map-inset-left, 0px) - var(--map-padding) * 3 - 32px);
   display: inline-flex;
