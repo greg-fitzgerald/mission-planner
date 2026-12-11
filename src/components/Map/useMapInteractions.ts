@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import type { GeoJSONSource, Map as MapboxMap, MapMouseEvent, MapTouchEvent, Point } from 'mapbox-gl';
+import type { Map as MapboxMap, MapMouseEvent, MapTouchEvent, Point } from 'mapbox-gl';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { addWaypoint, moveWaypoint, selectMission, selectWaypoint } from '../../store/missionsSlice';
 import { setAddingWaypoint, setHoveredWaypoint } from '../../store/uiSlice';
@@ -8,10 +8,12 @@ import { normalizeCoordinates } from '../../utils/geo';
 import { buildPlacementPreviewGeoJson, buildWaypointsGeoJson, getFeatureStringProp } from './geojson';
 import {
   OVERVIEW_LAYERS,
+  OVERVIEW_POINTS,
   PLACEMENT_PREVIEW_SOURCE_ID,
   WAYPOINTS_LAYER_ID,
   WAYPOINTS_SOURCE_ID,
 } from './mapLayers';
+import { useGeoJsonSource } from './useGeoJsonSource';
 
 const DRAG_THRESHOLD_PX = 4;
 const DOUBLE_CLICK_GUARD_MS = 350;
@@ -67,13 +69,13 @@ function usePlacement(map: ReadyMap, mission: Mission | undefined, isAddingWaypo
   const missionId = mission?.id;
   const lastWaypoint = mission?.waypoints.at(-1);
   const routeColor = mission?.color ?? DEFAULT_MISSION_COLOR;
+  const setPreview = useGeoJsonSource(map, PLACEMENT_PREVIEW_SOURCE_ID);
 
   useEffect(() => {
-    const source = map?.getSource<GeoJSONSource>(PLACEMENT_PREVIEW_SOURCE_ID);
     const cursor = isAddingWaypoint ? previewCursor?.coordinates : undefined;
-    source?.setData(buildPlacementPreviewGeoJson(lastWaypoint?.coordinates, cursor, routeColor));
+    setPreview(buildPlacementPreviewGeoJson(lastWaypoint?.coordinates, cursor, routeColor));
     if (!isAddingWaypoint || !lastWaypoint) setPreviewCursor(null);
-  }, [map, isAddingWaypoint, lastWaypoint, previewCursor, routeColor]);
+  }, [setPreview, isAddingWaypoint, lastWaypoint, previewCursor, routeColor]);
 
   const preview = useEffectEvent((event: MapMouseEvent) => {
     if (!lastWaypoint) return;
@@ -134,12 +136,12 @@ function useWaypointEditing(map: ReadyMap, mission: Mission | undefined, isAddin
   const missionId = mission?.id;
   const waypoints = mission?.waypoints ?? EMPTY_WAYPOINTS;
   const routeColor = mission?.color ?? DEFAULT_MISSION_COLOR;
+  const setWaypoints = useGeoJsonSource(map, WAYPOINTS_SOURCE_ID);
 
   // Drag previews update the source directly. Only the final position goes into Redux.
   const drawWaypoints = useEffectEvent((selectedId = selectedWaypointId, coordinates?: Coordinates) => {
-    const source = map?.getSource<GeoJSONSource>(WAYPOINTS_SOURCE_ID);
     const drag = selectedId && coordinates ? { id: selectedId, coordinates } : undefined;
-    source?.setData(buildWaypointsGeoJson(waypoints, routeColor, selectedId, hoveredWaypointId, drag));
+    setWaypoints(buildWaypointsGeoJson(waypoints, routeColor, selectedId, hoveredWaypointId, drag));
   });
 
   useEffect(() => {
@@ -148,21 +150,26 @@ function useWaypointEditing(map: ReadyMap, mission: Mission | undefined, isAddin
 
   const hover = useEffectEvent((id: string | null) => {
     if (id !== hoveredWaypointId) dispatch(setHoveredWaypoint(id));
-    if (map && !isAddingWaypoint && !cancelDragRef.current) {
+    if (map && missionId && !isAddingWaypoint && !cancelDragRef.current) {
       map.getCanvas().style.cursor = id ? 'grab' : '';
     }
   });
 
   useEffect(() => {
-    if (!map || !missionId) return;
-    const move = (event: MapMouseEvent) =>
-      hover(getFeatureStringProp(event.features?.[0], 'id'));
+    if (!map) return;
+    const layer = missionId ? WAYPOINTS_LAYER_ID : OVERVIEW_POINTS;
+    // A dragged point may move out from under the cursor without a layer leave event.
+    const move = (event: MapMouseEvent) => {
+      if (cancelDragRef.current) return;
+      const [hit] = map.queryRenderedFeatures(event.point, { layers: [layer] });
+      hover(getFeatureStringProp(hit, 'id'));
+    };
     const leave = () => hover(null);
-    map.on('mousemove', WAYPOINTS_LAYER_ID, move);
-    map.on('mouseleave', WAYPOINTS_LAYER_ID, leave);
+    map.on('mousemove', move);
+    map.on('mouseout', leave);
     return () => {
-      map.off('mousemove', WAYPOINTS_LAYER_ID, move);
-      map.off('mouseleave', WAYPOINTS_LAYER_ID, leave);
+      map.off('mousemove', move);
+      map.off('mouseout', leave);
     };
   }, [map, missionId]);
 
@@ -193,7 +200,10 @@ function useWaypointEditing(map: ReadyMap, mission: Mission | undefined, isAddin
           onCancel();
           return;
         }
-        if (!coordinates && event.point.dist(startPoint) < DRAG_THRESHOLD_PX) return;
+        if (!coordinates) {
+          if (event.point.dist(startPoint) < DRAG_THRESHOLD_PX) return;
+          dispatch(setHoveredWaypoint(null));
+        }
         coordinates = normalizeCoordinates(event.lngLat);
         drawWaypoints(waypointId, coordinates);
       };
@@ -208,6 +218,7 @@ function useWaypointEditing(map: ReadyMap, mission: Mission | undefined, isAddin
         canvas.style.cursor = '';
         if (commit && coordinates) {
           dispatch(moveWaypoint({ missionId, waypointId, coordinates }));
+          if (!isTouch && canvas.matches(':hover')) hover(waypointId);
         } else if (coordinates) {
           drawWaypoints();
         }

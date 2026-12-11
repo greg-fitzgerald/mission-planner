@@ -54,7 +54,7 @@ export function declutterSatelliteStyle(map: MapboxMap): void {
 }
 
 export const OVERVIEW_SOURCE_ID = 'overview-missions';
-const OVERVIEW_POINTS = 'overview-missions-points';
+export const OVERVIEW_POINTS = 'overview-missions-points';
 const OVERVIEW_ROUTE = 'overview-missions-route';
 export const OVERVIEW_LAYERS = [OVERVIEW_POINTS, OVERVIEW_ROUTE];
 export const WAYPOINTS_SOURCE_ID = 'active-mission-waypoints';
